@@ -1,126 +1,194 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import {
-  FlatList,
   RefreshControl,
+  ScrollView,
   StyleSheet,
   useWindowDimensions,
+  View,
 } from "react-native";
-import Animated, { FadeInDown } from "react-native-reanimated";
+import { LinearGradient } from "expo-linear-gradient";
 import { useFocusEffect, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { api } from "@/lib/api";
 import { HomeHeader } from "@/components/HomeHeader";
-import { SpeechBubbleCard } from "@/components/SpeechBubbleCard";
-import { WelcomeCover } from "@/components/WelcomeCover";
-import { Empty, Loading } from "@/components/ui";
-import { colors, spacing } from "@/constants/theme";
-import { subscribeHomePage } from "@/lib/homeTab";
+import { Loading } from "@/components/ui";
+import { getFavourites } from "@/lib/storage";
+import { coverQuestion } from "@/constants/cover";
 
 type Question = {
   id: string;
   title: string;
   description: string;
-  subtopics: Array<{ id: string; title: string; description?: string }>;
+  subtopics: Array<{ id: string; title: string }>;
 };
+
+type Tip = {
+  id: string;
+  title: string;
+};
+
+function BlurOrb({
+  color,
+  size,
+  style,
+}: {
+  color: string;
+  size: number;
+  style?: object;
+}) {
+  return (
+    <View pointerEvents="none" style={[styles.orbWrap, { width: size, height: size }, style]}>
+      <View
+        style={[
+          styles.orbRing,
+          {
+            width: size,
+            height: size,
+            borderRadius: size / 2,
+            backgroundColor: color,
+            opacity: 0.18,
+          },
+        ]}
+      />
+      <View
+        style={[
+          styles.orbRing,
+          {
+            width: size * 0.7,
+            height: size * 0.7,
+            borderRadius: size * 0.35,
+            backgroundColor: color,
+            opacity: 0.22,
+          },
+        ]}
+      />
+    </View>
+  );
+}
 
 export default function HomeScreen() {
   const router = useRouter();
-  const { width } = useWindowDimensions();
-  const [questions, setQuestions] = useState<Question[]>([]);
+  const { width, height } = useWindowDimensions();
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [entered, setEntered] = useState(false);
-
-  useEffect(() => subscribeHomePage(() => setEntered(false)), []);
-
-  const gap = 14;
-  const horizontal = spacing.md;
-  const cardWidth = Math.floor((width - horizontal * 2 - gap) / 2);
+  const [questions, setQuestions] = useState<Question[]>([]);
+  const [tips, setTips] = useState<Tip[]>([]);
+  const [favouriteCount, setFavouriteCount] = useState(0);
 
   const load = useCallback(async () => {
-    const data = await api<Question[]>("/api/content/public/questions");
-    setQuestions(data);
+    const [questionData, tipData, favs] = await Promise.all([
+      api<Question[]>("/api/content/public/questions"),
+      api<Tip[]>("/api/content/public/top-tips").catch(() => [] as Tip[]),
+      getFavourites().catch(() => []),
+    ]);
+    setQuestions(questionData);
+    setTips(tipData);
+    setFavouriteCount(favs.length);
   }, []);
 
   useFocusEffect(
     useCallback(() => {
       setLoading(true);
       load()
-        .catch(() => setQuestions([]))
+        .catch(() => {
+          setQuestions([]);
+          setTips([]);
+        })
         .finally(() => setLoading(false));
     }, [load])
   );
 
-  if (!entered) return <WelcomeCover onContinue={() => setEntered(true)} />;
+  function openQuestions() {
+    router.push("/(tabs)/(home)/questions");
+  }
+
+  function openFirstQuestion() {
+    const first = questions[0];
+    if (!first) {
+      openQuestions();
+      return;
+    }
+    router.push({
+      pathname: "/question/[id]",
+      params: {
+        id: first.id,
+        title: first.title,
+        description: first.description,
+        subtopics: JSON.stringify(first.subtopics),
+      },
+    });
+  }
+
   if (loading) return <Loading />;
 
   return (
-    <SafeAreaView style={styles.safe} edges={["top"]}>
-      <FlatList
-        data={questions}
-        keyExtractor={(item) => item.id}
-        numColumns={2}
-        columnWrapperStyle={styles.row}
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.content}
-        ListHeaderComponent={<HomeHeader questionCount={questions.length} />}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            tintColor={colors.accent}
-            onRefresh={async () => {
-              setRefreshing(true);
-              await load().finally(() => setRefreshing(false));
-            }}
-          />
-        }
-        ListEmptyComponent={
-          <Empty text="No published questions yet. Pull to refresh." />
-        }
-        renderItem={({ item, index }) => {
-          const theme =
-            colors.questionCards[index % colors.questionCards.length];
-          return (
-            <Animated.View
-              entering={FadeInDown.delay(index * 40).duration(280)}
-              style={{ width: cardWidth }}
-            >
-              <SpeechBubbleCard
-                title={item.title}
-                borderColor={theme.border}
-                arrowColor={theme.arrow}
-                onPress={() =>
-                  router.push({
-                    pathname: "/question/[id]",
-                    params: {
-                      id: item.id,
-                      title: item.title,
-                      description: item.description,
-                      subtopics: JSON.stringify(item.subtopics),
-                    },
-                  })
-                }
-              />
-            </Animated.View>
-          );
-        }}
+    <View style={styles.screen}>
+      <LinearGradient
+        colors={["#F8D7C8", "#F4EFEA", "#E8F3F6"]}
+        locations={[0, 0.45, 1]}
+        style={StyleSheet.absoluteFill}
       />
-    </SafeAreaView>
+      <BlurOrb
+        color="#F2B59A"
+        size={width * 0.75}
+        style={{ top: -height * 0.02, right: -width * 0.22 }}
+      />
+      <BlurOrb
+        color="#9ED4D0"
+        size={width * 0.8}
+        style={{ bottom: height * 0.12, right: -width * 0.28 }}
+      />
+
+      <SafeAreaView style={styles.flex} edges={["top"]}>
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={styles.content}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              tintColor="#F2785C"
+              onRefresh={async () => {
+                setRefreshing(true);
+                await load().finally(() => setRefreshing(false));
+              }}
+            />
+          }
+        >
+          <HomeHeader
+            favouriteCount={favouriteCount}
+            tipLabels={tips.map((t) => t.title)}
+            onQuestions={openQuestions}
+            onTips={() => router.push("/(tabs)/tips")}
+            onMyth={openFirstQuestion}
+            onSaved={() => router.push("/(tabs)/favourites")}
+            onNotes={() => router.push("/(tabs)/notes")}
+            onHero={openFirstQuestion}
+          />
+          {/* Keep cover question available for accessibility / SEO of content */}
+          <View accessibilityLabel={coverQuestion} />
+        </ScrollView>
+      </SafeAreaView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: {
+  screen: {
     flex: 1,
-    backgroundColor: "#F3FBFE",
+    backgroundColor: "#F4EFEA",
+  },
+  flex: {
+    flex: 1,
   },
   content: {
-    flexGrow: 1,
-    paddingHorizontal: spacing.md,
-    paddingBottom: spacing.xl,
+    paddingBottom: 110,
   },
-  row: {
-    gap: 12,
-    marginBottom: 2,
+  orbWrap: {
+    position: "absolute",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  orbRing: {
+    position: "absolute",
   },
 });
