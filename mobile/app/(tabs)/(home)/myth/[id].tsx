@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Image,
   Pressable,
@@ -13,7 +13,14 @@ import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { api, trackEvent } from "@/lib/api";
 import { useSession } from "@/context/SessionContext";
+import {
+  getFavourites,
+  saveFavourites,
+  type Favourite,
+} from "@/lib/storage";
+import { BrandMark } from "@/components/BrandMark";
 import { Loading } from "@/components/ui";
+import { Toast } from "@/components/Toast";
 import { coverBackground } from "@/constants/cover";
 import { fonts, spacing } from "@/constants/theme";
 
@@ -52,8 +59,8 @@ export default function MythGameScreen() {
   const router = useRouter();
   const [pool, setPool] = useState<MythItem[]>([]);
   const [topicTitle, setTopicTitle] = useState("");
+  const [subtopicKey, setSubtopicKey] = useState("");
   const [round, setRound] = useState<MythItem[] | null>(null);
-  const [title, setTitle] = useState("Myth vs Fact");
   const [index, setIndex] = useState(0);
   const [score, setScore] = useState(0);
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -61,19 +68,24 @@ export default function MythGameScreen() {
   const [guessedMyth, setGuessedMyth] = useState<boolean | null>(null);
   const [done, setDone] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [favourites, setFavourites] = useState<Favourite[]>([]);
+  const [toast, setToast] = useState("");
 
   useEffect(() => {
     if (!subtopicId) return;
     setRound(null);
     setDone(false);
-    api<SubtopicDetail>(`/api/content/public/subtopics/${subtopicId}`)
-      .then((data) => {
+    setLoading(true);
+    Promise.all([
+      api<SubtopicDetail>(`/api/content/public/subtopics/${subtopicId}`),
+      getFavourites(),
+    ])
+      .then(([data, favs]) => {
         const statements = data.mythFactSets.flatMap((set) => set.items);
-        const named =
-          data.mythFactSets.find((set) => set.id === id) || data.mythFactSets[0];
         setPool(statements);
         setTopicTitle(data.title);
-        if (named) setTitle(named.title || "Myth vs Fact");
+        setSubtopicKey(data.id);
+        setFavourites(favs);
       })
       .finally(() => setLoading(false));
   }, [id, subtopicId]);
@@ -82,6 +94,25 @@ export default function MythGameScreen() {
   const current = items[index];
   const facts = useMemo(() => items.filter((item) => !item.isMyth), [items]);
   const mins = Math.max(1, Math.round(pool.length * 0.35));
+  const saved = favourites.some((f) => f.id === subtopicKey);
+
+  const toggleFavourite = useCallback(async () => {
+    if (!subtopicKey) return;
+    const next = saved
+      ? favourites.filter((f) => f.id !== subtopicKey)
+      : [
+          ...favourites,
+          {
+            id: subtopicKey,
+            title: topicTitle || "Myth vs Fact",
+            kind: "subtopic" as const,
+            subtitle: "Myth vs Fact",
+          },
+        ];
+    setFavourites(next);
+    await saveFavourites(next);
+    setToast(saved ? "Removed from favourites" : "Saved to favourites");
+  }, [favourites, saved, subtopicKey, topicTitle]);
 
   function startRound() {
     setRound(shuffle(pool));
@@ -123,8 +154,8 @@ export default function MythGameScreen() {
   return (
     <View style={styles.screen}>
       <LinearGradient
-        colors={["#F8D7C8", "#F4EFEA", "#E8F3F6"]}
-        locations={[0, 0.4, 1]}
+        colors={["#F8D4C8", "#F7E6DE", "#F3EEEA"]}
+        locations={[0, 0.55, 1]}
         style={StyleSheet.absoluteFill}
       />
       <SafeAreaView style={styles.flex} edges={["top"]}>
@@ -137,53 +168,73 @@ export default function MythGameScreen() {
           >
             <Ionicons name="chevron-back" size={20} color="#3A2E2A" />
           </Pressable>
+          <View style={styles.brandWrap}>
+            <BrandMark size={28} />
+          </View>
+          <Pressable
+            onPress={toggleFavourite}
+            style={styles.iconBtn}
+            accessibilityRole="button"
+            accessibilityLabel={saved ? "Remove favourite" : "Save favourite"}
+          >
+            <Ionicons
+              name={saved ? "star" : "star-outline"}
+              size={18}
+              color="#E8A07A"
+            />
+          </Pressable>
         </View>
 
         {!pool.length ? (
           <View style={styles.pad}>
-            <Text style={styles.emptyTitle}>No statements yet</Text>
-            <Text style={styles.emptyBody}>
-              Myth vs Fact is not published for this topic.
-            </Text>
+            <View style={styles.emptyCard}>
+              <Text style={styles.emptyTitle}>No statements yet</Text>
+              <Text style={styles.emptyBody}>
+                Myth vs Fact is not published for this topic.
+              </Text>
+            </View>
           </View>
         ) : !round ? (
-          <ScrollView
-            showsVerticalScrollIndicator={false}
-            contentContainerStyle={styles.content}
-          >
+          <View style={styles.setupScreen}>
             <View style={styles.headerRow}>
               <Image source={coverBackground} style={styles.avatar} />
               <View style={styles.headerCopy}>
                 <Text style={styles.kicker}>A gentle check-in</Text>
-                <Text style={styles.title}>{title}</Text>
+                <Text style={styles.title}>Myth vs Fact</Text>
                 <Text style={styles.subtitle}>
-                  {pool.length} short statement
-                  {pool.length === 1 ? "" : "s"} — decide together
+                  {pool.length === 6
+                    ? "Six short statements — decide together"
+                    : `${pool.length} short statement${
+                        pool.length === 1 ? "" : "s"
+                      } — decide together`}
                 </Text>
               </View>
             </View>
 
             <View style={styles.setupCard}>
-              <Image source={coverBackground} style={styles.setupImage} />
-              <Text style={styles.setupReady}>
-                {pool.length} statement{pool.length === 1 ? "" : "s"} ready
-              </Text>
-              <Text style={styles.setupHint}>
-                Shown in a random order. Tap Myth or Fact for each one.
-              </Text>
-              <View style={styles.chips}>
-                <View style={[styles.chip, styles.chipPink]}>
-                  <Text style={styles.chipTextPink}>Random order</Text>
+              <View style={styles.setupCardInner}>
+                <Image source={coverBackground} style={styles.setupImage} />
+                <View style={styles.readyRow}>
+                  <Ionicons name="layers" size={18} color="#E8A07A" />
+                  <Text style={styles.setupReady}>
+                    <Text style={styles.setupReadyNum}>{pool.length}</Text>
+                    {` statement${pool.length === 1 ? "" : "s"} ready`}
+                  </Text>
                 </View>
-                <View style={[styles.chip, styles.chipTeal]}>
-                  <Text style={styles.chipTextTeal}>~{mins} mins</Text>
+                <Text style={styles.setupHint}>
+                  Shown in a random order. Tap Myth or Fact for each one.
+                </Text>
+                <View style={styles.chips}>
+                  <View style={[styles.chip, styles.chipPink]}>
+                    <Ionicons name="shuffle" size={14} color="#C44758" />
+                    <Text style={styles.chipTextPink}>Random order</Text>
+                  </View>
+                  <View style={[styles.chip, styles.chipTeal]}>
+                    <Ionicons name="timer-outline" size={14} color="#2F6B63" />
+                    <Text style={styles.chipTextTeal}>~{mins} mins</Text>
+                  </View>
                 </View>
               </View>
-              {topicTitle ? (
-                <Text style={styles.topicLine} numberOfLines={2}>
-                  {topicTitle}
-                </Text>
-              ) : null}
             </View>
 
             <Pressable
@@ -195,21 +246,28 @@ export default function MythGameScreen() {
               accessibilityRole="button"
               accessibilityLabel="Start game"
             >
-              <Ionicons name="play" size={18} color="#fff" />
               <Text style={styles.startText}>Start game</Text>
+              <Ionicons name="play" size={16} color="#fff" />
             </Pressable>
-          </ScrollView>
+          </View>
         ) : done ? (
           <ScrollView
             showsVerticalScrollIndicator={false}
             contentContainerStyle={styles.content}
           >
-            <Text style={styles.scoreTitle}>
-              Score {score}/{items.length}
-            </Text>
-            <Text style={styles.subtitle}>
-              Great effort — here are the real facts from this round.
-            </Text>
+            <View style={styles.headerRow}>
+              <Image source={coverBackground} style={styles.avatar} />
+              <View style={styles.headerCopy}>
+                <Text style={styles.kicker}>Nice work</Text>
+                <Text style={styles.title}>
+                  Score {score}/{items.length}
+                </Text>
+                <Text style={styles.subtitle}>
+                  Here are the real facts from this round.
+                </Text>
+              </View>
+            </View>
+
             {facts.map((fact) => (
               <View key={fact.id} style={styles.factCard}>
                 <Text style={styles.factLabel}>FACT</Text>
@@ -218,10 +276,13 @@ export default function MythGameScreen() {
               </View>
             ))}
             {!facts.length ? (
-              <Text style={styles.emptyBody}>
-                None of the statements in this round were facts.
-              </Text>
+              <View style={styles.emptyCard}>
+                <Text style={styles.emptyBody}>
+                  None of the statements in this round were facts.
+                </Text>
+              </View>
             ) : null}
+
             <Pressable
               onPress={startRound}
               style={({ pressed }) => [
@@ -233,7 +294,10 @@ export default function MythGameScreen() {
             </Pressable>
             <Pressable
               onPress={() => router.push("/(tabs)/tips")}
-              style={styles.tipsPrompt}
+              style={({ pressed }) => [
+                styles.tipsPrompt,
+                pressed && { opacity: 0.92 },
+              ]}
             >
               <View style={styles.tipsIcon}>
                 <Ionicons name="bulb" size={16} color="#C44758" />
@@ -249,18 +313,22 @@ export default function MythGameScreen() {
             showsVerticalScrollIndicator={false}
             contentContainerStyle={styles.content}
           >
-            <View style={styles.roundBadge}>
-              <Text style={styles.roundText}>
-                Round {index + 1} / {items.length}
-              </Text>
-            </View>
-            <View style={styles.progressTrack}>
-              <View
-                style={[
-                  styles.progressFill,
-                  { width: `${((index + 1) / items.length) * 100}%` },
-                ]}
-              />
+            <View style={styles.roundWrap}>
+              <View style={styles.roundBadge}>
+                <Text style={styles.roundText}>
+                  Round {index + 1} / {items.length}
+                </Text>
+              </View>
+              <View style={styles.progressTrack}>
+                <View
+                  style={[
+                    styles.progressFill,
+                    {
+                      width: `${((index + 1) / Math.max(items.length, 1)) * 100}%`,
+                    },
+                  ]}
+                />
+              </View>
             </View>
 
             <LinearGradient
@@ -269,13 +337,17 @@ export default function MythGameScreen() {
               end={{ x: 1, y: 1 }}
               style={styles.banner}
             >
-              <Text style={styles.bannerTitle}>Myth vs Fact</Text>
+              <View style={styles.bannerRow}>
+                <Ionicons name="heart-outline" size={18} color="#fff" />
+                <Text style={styles.bannerTitle}>Myth vs Fact</Text>
+              </View>
               <Text style={styles.bannerSub}>
                 What feels true for families?
               </Text>
             </LinearGradient>
 
             <View style={styles.statementCard}>
+              <Text style={styles.statementLabel}>Statement</Text>
               <Text style={styles.statement}>{current.statement}</Text>
             </View>
 
@@ -288,7 +360,9 @@ export default function MythGameScreen() {
                     pressed && { opacity: 0.92 },
                   ]}
                 >
-                  <Ionicons name="close" size={20} color="#fff" />
+                  <View style={styles.answerIcon}>
+                    <Ionicons name="close" size={18} color="#E86A5B" />
+                  </View>
                   <Text style={styles.answerText}>Myth</Text>
                 </Pressable>
                 <Pressable
@@ -298,20 +372,30 @@ export default function MythGameScreen() {
                     pressed && { opacity: 0.92 },
                   ]}
                 >
-                  <Ionicons name="checkmark" size={20} color="#fff" />
+                  <View style={[styles.answerIcon, styles.answerIconFact]}>
+                    <Ionicons name="checkmark" size={18} color="#3D8B88" />
+                  </View>
                   <Text style={styles.answerText}>Fact</Text>
                 </Pressable>
               </View>
             ) : (
-              <View style={styles.feedbackCard}>
+              <View
+                style={[
+                  styles.feedbackCard,
+                  correct ? styles.feedbackGood : styles.feedbackBad,
+                ]}
+              >
+                <Text style={styles.feedbackEmoji}>
+                  {correct ? "🎉" : "💡"}
+                </Text>
                 <Text
                   style={[
                     styles.feedbackScore,
                     { color: correct ? "#2F6B63" : "#C44758" },
                   ]}
                 >
-                  {correct ? "+1 point!" : "Not quite."} This is a{" "}
-                  {current.isMyth ? "myth" : "fact"}
+                  {correct ? "+1 point! " : "Not quite. "}
+                  This is a {current.isMyth ? "myth" : "fact"}
                 </Text>
                 <Text style={styles.guess}>
                   You chose: {guessedMyth ? "myth" : "fact"}
@@ -333,6 +417,7 @@ export default function MythGameScreen() {
           </ScrollView>
         )}
       </SafeAreaView>
+      <Toast message={toast} visible={!!toast} onHide={() => setToast("")} />
     </View>
   );
 }
@@ -342,13 +427,23 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   topBar: {
     flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     paddingHorizontal: spacing.md,
     paddingBottom: 8,
   },
+  brandWrap: {
+    backgroundColor: "#fff",
+    borderRadius: 999,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderWidth: 1,
+    borderColor: "rgba(58,46,42,0.08)",
+  },
   iconBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     backgroundColor: "#fff",
     alignItems: "center",
     justifyContent: "center",
@@ -356,10 +451,16 @@ const styles = StyleSheet.create({
     borderColor: "rgba(58,46,42,0.08)",
   },
   pad: { paddingHorizontal: spacing.md },
-  content: {
+  setupScreen: {
+    flex: 1,
     paddingHorizontal: spacing.md,
     paddingBottom: 110,
     gap: 14,
+  },
+  content: {
+    paddingHorizontal: spacing.md,
+    paddingBottom: 110,
+    gap: 18,
   },
   headerRow: {
     flexDirection: "row",
@@ -367,106 +468,136 @@ const styles = StyleSheet.create({
     gap: 14,
   },
   avatar: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
+    width: 58,
+    height: 58,
+    borderRadius: 29,
     borderWidth: 2,
     borderColor: "#fff",
   },
   headerCopy: { flex: 1 },
   kicker: {
-    color: "#C44758",
-    fontFamily: fonts.semibold,
+    color: "#6B5A54",
+    fontFamily: fonts.medium,
     fontSize: 13,
-    fontStyle: "italic",
   },
   title: {
-    color: "#243044",
+    color: "#3A2E2A",
     fontFamily: fonts.extrabold,
-    fontSize: 28,
+    fontSize: 26,
     letterSpacing: -0.5,
-    lineHeight: 32,
+    lineHeight: 30,
   },
   subtitle: {
-    color: "#6B625B",
+    color: "#6B5A54",
     fontFamily: fonts.semibold,
     fontSize: 14,
-    marginTop: 2,
+    marginTop: 3,
     lineHeight: 19,
   },
   setupCard: {
+    flex: 1,
     backgroundColor: "#fff",
-    borderRadius: 22,
-    padding: 18,
-    alignItems: "center",
+    borderRadius: 24,
+    paddingHorizontal: 22,
     borderWidth: 1,
-    borderColor: "rgba(58,46,42,0.06)",
+    borderColor: "rgba(58,46,42,0.08)",
+    shadowColor: "#243044",
+    shadowOpacity: 0.06,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 2,
+    minHeight: 280,
+  },
+  setupCardInner: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: 24,
   },
   setupImage: {
-    width: 120,
-    height: 120,
-    borderRadius: 60,
-    marginBottom: 14,
+    width: 140,
+    height: 140,
+    borderRadius: 70,
+    marginBottom: 18,
+  },
+  readyRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    marginBottom: 8,
   },
   setupReady: {
-    color: "#243044",
+    color: "#3A2E2A",
+    fontFamily: fonts.bold,
+    fontSize: 17,
+  },
+  setupReadyNum: {
     fontFamily: fonts.extrabold,
-    fontSize: 18,
-    marginBottom: 6,
+    fontSize: 17,
+    color: "#3A2E2A",
   },
   setupHint: {
-    color: "#6B625B",
+    color: "#6B5A54",
     fontFamily: fonts.semibold,
     fontSize: 14,
     textAlign: "center",
     lineHeight: 20,
-    marginBottom: 14,
+    marginBottom: 16,
+    paddingHorizontal: 8,
   },
-  chips: { flexDirection: "row", gap: 8, flexWrap: "wrap", justifyContent: "center" },
+  chips: {
+    flexDirection: "row",
+    gap: 10,
+    flexWrap: "wrap",
+    justifyContent: "center",
+  },
   chip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
     borderRadius: 999,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
   },
-  chipPink: { backgroundColor: "#FCE8E4" },
-  chipTeal: { backgroundColor: "#D7EEE8" },
+  chipPink: {
+    backgroundColor: "#F8E4E0",
+  },
+  chipTeal: {
+    backgroundColor: "#D8EFE8",
+  },
   chipTextPink: {
     color: "#C44758",
     fontFamily: fonts.bold,
-    fontSize: 12,
+    fontSize: 13,
   },
   chipTextTeal: {
     color: "#2F6B63",
     fontFamily: fonts.bold,
-    fontSize: 12,
-  },
-  topicLine: {
-    marginTop: 12,
-    color: "#6B625B",
-    fontFamily: fonts.semibold,
     fontSize: 13,
-    textAlign: "center",
   },
   startBtn: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 8,
-    backgroundColor: "#E86A5B",
-    borderRadius: 999,
-    paddingVertical: 15,
+    gap: 10,
+    backgroundColor: "#E85D6B",
+    borderRadius: 18,
+    paddingVertical: 16,
   },
   startText: {
     color: "#fff",
     fontFamily: fonts.extrabold,
-    fontSize: 16,
+    fontSize: 17,
   },
+  roundWrap: { gap: 8 },
   roundBadge: {
     alignSelf: "center",
     backgroundColor: "#D7EEE8",
     borderRadius: 999,
     paddingHorizontal: 12,
     paddingVertical: 6,
+    borderWidth: 1,
+    borderColor: "rgba(76,154,140,0.25)",
   },
   roundText: {
     color: "#4C9A8C",
@@ -482,10 +613,22 @@ const styles = StyleSheet.create({
   progressFill: {
     height: "100%",
     backgroundColor: "#4C9A8C",
+    borderRadius: 2,
   },
   banner: {
-    borderRadius: 18,
-    padding: 16,
+    borderRadius: 22,
+    paddingVertical: 18,
+    paddingHorizontal: 18,
+    shadowColor: "#E86A5B",
+    shadowOpacity: 0.25,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 3,
+  },
+  bannerRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
   },
   bannerTitle: {
     color: "#fff",
@@ -496,19 +639,27 @@ const styles = StyleSheet.create({
     color: "rgba(255,255,255,0.9)",
     fontFamily: fonts.semibold,
     fontSize: 13,
-    marginTop: 4,
+    marginTop: 6,
   },
   statementCard: {
     backgroundColor: "#fff",
-    borderRadius: 20,
+    borderRadius: 22,
     padding: 20,
-    minHeight: 140,
+    minHeight: 150,
     justifyContent: "center",
-    borderWidth: 1,
-    borderColor: "rgba(58,46,42,0.06)",
+    borderWidth: 1.5,
+    borderColor: "rgba(58,46,42,0.12)",
+  },
+  statementLabel: {
+    color: "#C44758",
+    fontFamily: fonts.bold,
+    fontSize: 11,
+    letterSpacing: 0.4,
+    textTransform: "uppercase",
+    marginBottom: 10,
   },
   statement: {
-    color: "#243044",
+    color: "#3A2E2A",
     fontFamily: fonts.extrabold,
     fontSize: 20,
     lineHeight: 28,
@@ -519,31 +670,55 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 8,
+    gap: 10,
     backgroundColor: "#E86A5B",
-    borderRadius: 16,
+    borderRadius: 18,
     paddingVertical: 16,
+    borderWidth: 1.5,
+    borderColor: "rgba(217,74,85,0.35)",
   },
   factBtn: {
     flex: 1,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 8,
+    gap: 10,
     backgroundColor: "#3D8B88",
-    borderRadius: 16,
+    borderRadius: 18,
     paddingVertical: 16,
+    borderWidth: 1.5,
+    borderColor: "rgba(47,107,99,0.35)",
   },
+  answerIcon: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: "#fff",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  answerIconFact: {},
   answerText: {
     color: "#fff",
     fontFamily: fonts.extrabold,
     fontSize: 17,
   },
   feedbackCard: {
-    backgroundColor: "#E8F6F2",
     borderRadius: 18,
     padding: 16,
     gap: 8,
+    borderWidth: 1.5,
+  },
+  feedbackGood: {
+    backgroundColor: "#E8F6F2",
+    borderColor: "rgba(61,139,136,0.25)",
+  },
+  feedbackBad: {
+    backgroundColor: "#FCE8E4",
+    borderColor: "rgba(232,106,91,0.25)",
+  },
+  feedbackEmoji: {
+    fontSize: 22,
   },
   feedbackScore: {
     fontFamily: fonts.extrabold,
@@ -566,16 +741,14 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     paddingVertical: 14,
     alignItems: "center",
-  },
-  scoreTitle: {
-    color: "#243044",
-    fontFamily: fonts.extrabold,
-    fontSize: 28,
+    marginTop: 4,
   },
   factCard: {
     backgroundColor: "#fff",
     borderRadius: 16,
     padding: 14,
+    borderWidth: 1.5,
+    borderColor: "rgba(58,46,42,0.1)",
     borderLeftWidth: 5,
     borderLeftColor: "#3D8B88",
   },
@@ -586,7 +759,7 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   factText: {
-    color: "#243044",
+    color: "#3A2E2A",
     fontFamily: fonts.extrabold,
     fontSize: 16,
     lineHeight: 22,
@@ -606,6 +779,8 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     paddingVertical: 12,
     paddingHorizontal: 12,
+    borderWidth: 1.5,
+    borderColor: "rgba(196,71,88,0.18)",
   },
   tipsIcon: {
     width: 30,
@@ -614,6 +789,8 @@ const styles = StyleSheet.create({
     backgroundColor: "#fff",
     alignItems: "center",
     justifyContent: "center",
+    borderWidth: 1,
+    borderColor: "rgba(58,46,42,0.1)",
   },
   tipsText: {
     flex: 1,
@@ -626,10 +803,17 @@ const styles = StyleSheet.create({
     fontFamily: fonts.extrabold,
     color: "#C44758",
   },
+  emptyCard: {
+    backgroundColor: "#fff",
+    borderRadius: 20,
+    padding: 20,
+    borderWidth: 1.5,
+    borderColor: "rgba(58,46,42,0.12)",
+  },
   emptyTitle: {
-    color: "#243044",
+    color: "#3A2E2A",
     fontFamily: fonts.extrabold,
-    fontSize: 20,
+    fontSize: 18,
     marginBottom: 8,
   },
   emptyBody: {
