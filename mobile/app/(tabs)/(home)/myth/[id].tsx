@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   Image,
   Pressable,
@@ -92,7 +92,6 @@ export default function MythGameScreen() {
 
   const items = round ?? [];
   const current = items[index];
-  const facts = useMemo(() => items.filter((item) => !item.isMyth), [items]);
   const mins = Math.max(1, Math.round(pool.length * 0.35));
   const saved = favourites.some((f) => f.id === subtopicKey);
 
@@ -251,83 +250,142 @@ export default function MythGameScreen() {
             </Pressable>
           </View>
         ) : done ? (
-          <ScrollView
-            showsVerticalScrollIndicator={false}
-            contentContainerStyle={styles.content}
-          >
-            <View style={styles.headerRow}>
-              <Image source={coverBackground} style={styles.avatar} />
-              <View style={styles.headerCopy}>
-                <Text style={styles.kicker}>Nice work</Text>
-                <Text style={styles.title}>
-                  Score {score}/{items.length}
+          <View style={styles.resultScreen}>
+            <ScrollView
+              showsVerticalScrollIndicator={false}
+              contentContainerStyle={styles.resultContent}
+            >
+              <LinearGradient
+                colors={["#F6C9BA", "#F8D9CD", "#FBE8DF"]}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={styles.scoreHero}
+              >
+                <Image source={coverBackground} style={styles.scoreAvatar} />
+                <Text style={styles.scoreKicker}>Well done, you</Text>
+                <Text style={styles.scoreBig}>
+                  {score} / {items.length}
                 </Text>
-                <Text style={styles.subtitle}>
-                  Here are the real facts from this round.
+                <Text style={styles.scoreSub}>
+                  A few truths worth keeping close.
                 </Text>
-              </View>
-            </View>
+              </LinearGradient>
 
-            {facts.map((fact) => (
-              <View key={fact.id} style={styles.factCard}>
-                <Text style={styles.factLabel}>FACT</Text>
-                <Text style={styles.factText}>{fact.statement}</Text>
-                <Text style={styles.factExplain}>{fact.explanation}</Text>
-              </View>
-            ))}
-            {!facts.length ? (
-              <View style={styles.emptyCard}>
-                <Text style={styles.emptyBody}>
-                  None of the statements in this round were facts.
-                </Text>
-              </View>
-            ) : null}
+              {items.map((item) => (
+                <View key={item.id} style={styles.reviewCard}>
+                  <View
+                    style={[
+                      styles.reviewBadge,
+                      item.isMyth ? styles.reviewMyth : styles.reviewFact,
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.reviewBadgeText,
+                        item.isMyth
+                          ? styles.reviewMythText
+                          : styles.reviewFactText,
+                      ]}
+                    >
+                      {item.isMyth ? "MYTH" : "FACT"}
+                    </Text>
+                  </View>
+                  <Text style={styles.reviewText}>{item.statement}</Text>
+                </View>
+              ))}
+            </ScrollView>
 
             <Pressable
               onPress={startRound}
               style={({ pressed }) => [
                 styles.startBtn,
+                styles.resultCta,
                 pressed && { opacity: 0.92 },
               ]}
+              accessibilityRole="button"
+              accessibilityLabel="Play again"
             >
               <Text style={styles.startText}>Play again</Text>
+              <Ionicons name="refresh" size={16} color="#fff" />
             </Pressable>
-            <Pressable
-              onPress={() => router.push("/(tabs)/tips")}
-              style={({ pressed }) => [
-                styles.tipsPrompt,
-                pressed && { opacity: 0.92 },
-              ]}
-            >
-              <View style={styles.tipsIcon}>
-                <Ionicons name="bulb" size={16} color="#C44758" />
-              </View>
-              <Text style={styles.tipsText}>
-                Open <Text style={styles.tipsEm}>Top tips</Text> to see when
-                these ideas work best.
-              </Text>
-            </Pressable>
-          </ScrollView>
-        ) : (
-          <ScrollView
-            showsVerticalScrollIndicator={false}
-            contentContainerStyle={styles.content}
-          >
+          </View>
+        ) : feedback ? (
+          <View style={styles.playScreen}>
             <View style={styles.roundWrap}>
               <View style={styles.roundBadge}>
                 <Text style={styles.roundText}>
                   Round {index + 1} / {items.length}
                 </Text>
               </View>
-              <View style={styles.progressTrack}>
-                <View
-                  style={[
-                    styles.progressFill,
-                    {
-                      width: `${((index + 1) / Math.max(items.length, 1)) * 100}%`,
-                    },
-                  ]}
-                />
+            </View>
+
+            <View style={styles.feedbackBody}>
+              <Text style={styles.feedbackStatementLabel}>Statement</Text>
+              <Text style={styles.feedbackStatement}>{current.statement}</Text>
+
+              <View
+                style={[
+                  styles.feedbackCard,
+                  correct ? styles.feedbackGood : styles.feedbackBad,
+                ]}
+              >
+                <View style={styles.feedbackTitleRow}>
+                  <Ionicons
+                    name={correct ? "sparkles" : "bulb"}
+                    size={18}
+                    color={correct ? "#2F6B63" : "#C44758"}
+                  />
+                  <Text
+                    style={[
+                      styles.feedbackScore,
+                      { color: correct ? "#2F6B63" : "#C44758" },
+                    ]}
+                  >
+                    {correct ? "+1 point! " : "Not quite. "}
+                    This is a {current.isMyth ? "myth" : "fact"}
+                  </Text>
+                </View>
+                <Text style={styles.guess}>
+                  You chose: {guessedMyth ? "myth" : "fact"}
+                </Text>
+                <Text style={styles.feedbackBodyText}>{feedback}</Text>
+              </View>
+
+              <View style={styles.tipCard}>
+                <View style={styles.tipsIcon}>
+                  <Ionicons name="bulb" size={16} color="#C44758" />
+                </View>
+                <Text style={styles.tipText}>
+                  Timing matters as much as the strategy — you'll see that in
+                  Top tips.
+                </Text>
+              </View>
+            </View>
+
+            <Pressable
+              onPress={next}
+              style={({ pressed }) => [
+                styles.startBtn,
+                pressed && { opacity: 0.92 },
+              ]}
+              accessibilityRole="button"
+              accessibilityLabel={
+                index >= items.length - 1 ? "See score" : "Next"
+              }
+            >
+              <Text style={styles.startText}>
+                {index >= items.length - 1 ? "See score" : "Next"}
+              </Text>
+              <Ionicons name="arrow-forward" size={16} color="#fff" />
+            </Pressable>
+          </View>
+        ) : (
+          <View style={styles.playScreen}>
+            <View style={styles.roundWrap}>
+              <View style={styles.roundBadge}>
+                <Text style={styles.roundText}>
+                  Round {index + 1} / {items.length}
+                </Text>
               </View>
             </View>
 
@@ -347,74 +405,40 @@ export default function MythGameScreen() {
             </LinearGradient>
 
             <View style={styles.statementCard}>
-              <Text style={styles.statementLabel}>Statement</Text>
               <Text style={styles.statement}>{current.statement}</Text>
             </View>
 
-            {!feedback ? (
-              <View style={styles.answerRow}>
-                <Pressable
-                  onPress={() => answer(true)}
-                  style={({ pressed }) => [
-                    styles.mythBtn,
-                    pressed && { opacity: 0.92 },
-                  ]}
-                >
-                  <View style={styles.answerIcon}>
-                    <Ionicons name="close" size={18} color="#E86A5B" />
-                  </View>
-                  <Text style={styles.answerText}>Myth</Text>
-                </Pressable>
-                <Pressable
-                  onPress={() => answer(false)}
-                  style={({ pressed }) => [
-                    styles.factBtn,
-                    pressed && { opacity: 0.92 },
-                  ]}
-                >
-                  <View style={[styles.answerIcon, styles.answerIconFact]}>
-                    <Ionicons name="checkmark" size={18} color="#3D8B88" />
-                  </View>
-                  <Text style={styles.answerText}>Fact</Text>
-                </Pressable>
-              </View>
-            ) : (
-              <View
-                style={[
-                  styles.feedbackCard,
-                  correct ? styles.feedbackGood : styles.feedbackBad,
+            <View style={styles.answerRow}>
+              <Pressable
+                onPress={() => answer(true)}
+                style={({ pressed }) => [
+                  styles.mythBtn,
+                  pressed && { opacity: 0.92 },
                 ]}
+                accessibilityRole="button"
+                accessibilityLabel="Myth"
               >
-                <Text style={styles.feedbackEmoji}>
-                  {correct ? "🎉" : "💡"}
-                </Text>
-                <Text
-                  style={[
-                    styles.feedbackScore,
-                    { color: correct ? "#2F6B63" : "#C44758" },
-                  ]}
-                >
-                  {correct ? "+1 point! " : "Not quite. "}
-                  This is a {current.isMyth ? "myth" : "fact"}
-                </Text>
-                <Text style={styles.guess}>
-                  You chose: {guessedMyth ? "myth" : "fact"}
-                </Text>
-                <Text style={styles.feedbackBody}>{feedback}</Text>
-                <Pressable
-                  onPress={next}
-                  style={({ pressed }) => [
-                    styles.nextBtn,
-                    pressed && { opacity: 0.92 },
-                  ]}
-                >
-                  <Text style={styles.startText}>
-                    {index >= items.length - 1 ? "See score" : "Next"}
-                  </Text>
-                </Pressable>
-              </View>
-            )}
-          </ScrollView>
+                <View style={styles.answerIcon}>
+                  <Ionicons name="close" size={18} color="#E86A5B" />
+                </View>
+                <Text style={styles.answerText}>Myth</Text>
+              </Pressable>
+              <Pressable
+                onPress={() => answer(false)}
+                style={({ pressed }) => [
+                  styles.factBtn,
+                  pressed && { opacity: 0.92 },
+                ]}
+                accessibilityRole="button"
+                accessibilityLabel="Fact"
+              >
+                <View style={[styles.answerIcon, styles.answerIconFact]}>
+                  <Ionicons name="checkmark" size={18} color="#3D8B88" />
+                </View>
+                <Text style={styles.answerText}>Fact</Text>
+              </Pressable>
+            </View>
+          </View>
         )}
       </SafeAreaView>
       <Toast message={toast} visible={!!toast} onHide={() => setToast("")} />
@@ -457,10 +481,20 @@ const styles = StyleSheet.create({
     paddingBottom: 110,
     gap: 14,
   },
-  content: {
+  playScreen: {
+    flex: 1,
     paddingHorizontal: spacing.md,
     paddingBottom: 110,
-    gap: 18,
+    gap: 14,
+  },
+  resultScreen: {
+    flex: 1,
+    paddingHorizontal: spacing.md,
+    paddingBottom: 110,
+  },
+  resultContent: {
+    gap: 12,
+    paddingBottom: 16,
   },
   headerRow: {
     flexDirection: "row",
@@ -584,12 +618,17 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     paddingVertical: 16,
   },
+  resultCta: {
+    marginTop: 8,
+  },
   startText: {
     color: "#fff",
     fontFamily: fonts.extrabold,
     fontSize: 17,
   },
-  roundWrap: { gap: 8 },
+  roundWrap: {
+    alignItems: "center",
+  },
   roundBadge: {
     alignSelf: "center",
     backgroundColor: "#D7EEE8",
@@ -603,17 +642,6 @@ const styles = StyleSheet.create({
     color: "#4C9A8C",
     fontFamily: fonts.bold,
     fontSize: 12,
-  },
-  progressTrack: {
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: "rgba(76,154,140,0.2)",
-    overflow: "hidden",
-  },
-  progressFill: {
-    height: "100%",
-    backgroundColor: "#4C9A8C",
-    borderRadius: 2,
   },
   banner: {
     borderRadius: 22,
@@ -642,27 +670,28 @@ const styles = StyleSheet.create({
     marginTop: 6,
   },
   statementCard: {
+    flex: 1,
     backgroundColor: "#fff",
     borderRadius: 22,
-    padding: 20,
-    minHeight: 150,
+    paddingHorizontal: 22,
+    paddingVertical: 24,
     justifyContent: "center",
+    alignItems: "center",
     borderWidth: 1.5,
     borderColor: "rgba(58,46,42,0.12)",
-  },
-  statementLabel: {
-    color: "#C44758",
-    fontFamily: fonts.bold,
-    fontSize: 11,
-    letterSpacing: 0.4,
-    textTransform: "uppercase",
-    marginBottom: 10,
+    shadowColor: "#243044",
+    shadowOpacity: 0.05,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 5 },
+    elevation: 2,
+    minHeight: 180,
   },
   statement: {
     color: "#3A2E2A",
     fontFamily: fonts.extrabold,
-    fontSize: 20,
-    lineHeight: 28,
+    fontSize: 22,
+    lineHeight: 30,
+    textAlign: "center",
   },
   answerRow: { flexDirection: "row", gap: 12 },
   mythBtn: {
@@ -703,6 +732,24 @@ const styles = StyleSheet.create({
     fontFamily: fonts.extrabold,
     fontSize: 17,
   },
+  feedbackBody: {
+    flex: 1,
+    gap: 14,
+    justifyContent: "center",
+  },
+  feedbackStatementLabel: {
+    color: "#8A7A74",
+    fontFamily: fonts.bold,
+    fontSize: 12,
+    letterSpacing: 0.3,
+    textTransform: "uppercase",
+  },
+  feedbackStatement: {
+    color: "#3A2E2A",
+    fontFamily: fonts.extrabold,
+    fontSize: 20,
+    lineHeight: 28,
+  },
   feedbackCard: {
     borderRadius: 18,
     padding: 16,
@@ -717,91 +764,125 @@ const styles = StyleSheet.create({
     backgroundColor: "#FCE8E4",
     borderColor: "rgba(232,106,91,0.25)",
   },
-  feedbackEmoji: {
-    fontSize: 22,
+  feedbackTitleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
   },
   feedbackScore: {
+    flex: 1,
     fontFamily: fonts.extrabold,
     fontSize: 17,
+    lineHeight: 22,
   },
   guess: {
     color: "#6B625B",
     fontFamily: fonts.semibold,
     fontSize: 13,
   },
-  feedbackBody: {
+  feedbackBodyText: {
     color: "#3A2E2A",
     fontFamily: fonts.semibold,
     fontSize: 15,
     lineHeight: 22,
-    marginBottom: 6,
   },
-  nextBtn: {
-    backgroundColor: "#E86A5B",
-    borderRadius: 999,
-    paddingVertical: 14,
-    alignItems: "center",
-    marginTop: 4,
-  },
-  factCard: {
-    backgroundColor: "#fff",
-    borderRadius: 16,
-    padding: 14,
-    borderWidth: 1.5,
-    borderColor: "rgba(58,46,42,0.1)",
-    borderLeftWidth: 5,
-    borderLeftColor: "#3D8B88",
-  },
-  factLabel: {
-    color: "#3D8B88",
-    fontFamily: fonts.extrabold,
-    fontSize: 12,
-    marginBottom: 4,
-  },
-  factText: {
-    color: "#3A2E2A",
-    fontFamily: fonts.extrabold,
-    fontSize: 16,
-    lineHeight: 22,
-  },
-  factExplain: {
-    color: "#6B625B",
-    fontFamily: fonts.semibold,
-    fontSize: 13,
-    lineHeight: 19,
-    marginTop: 6,
-  },
-  tipsPrompt: {
+  tipCard: {
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
-    backgroundColor: "#F6E3D6",
+    backgroundColor: "#fff",
     borderRadius: 16,
     paddingVertical: 12,
     paddingHorizontal: 12,
     borderWidth: 1.5,
-    borderColor: "rgba(196,71,88,0.18)",
+    borderColor: "rgba(58,46,42,0.1)",
   },
   tipsIcon: {
     width: 30,
     height: 30,
     borderRadius: 15,
-    backgroundColor: "#fff",
+    backgroundColor: "#F8E4E0",
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 1,
-    borderColor: "rgba(58,46,42,0.1)",
   },
-  tipsText: {
+  tipText: {
     flex: 1,
     color: "#3A2E2A",
     fontFamily: fonts.semibold,
     fontSize: 14,
     lineHeight: 19,
   },
-  tipsEm: {
+  scoreHero: {
+    borderRadius: 24,
+    paddingVertical: 28,
+    paddingHorizontal: 20,
+    alignItems: "center",
+    borderWidth: 1,
+    borderColor: "rgba(58,46,42,0.06)",
+  },
+  scoreAvatar: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    borderWidth: 3,
+    borderColor: "#fff",
+    marginBottom: 14,
+  },
+  scoreKicker: {
+    color: "#6B5A54",
+    fontFamily: fonts.semibold,
+    fontSize: 15,
+  },
+  scoreBig: {
+    color: "#3A2E2A",
     fontFamily: fonts.extrabold,
+    fontSize: 42,
+    letterSpacing: -1,
+    marginTop: 4,
+  },
+  scoreSub: {
+    color: "#6B5A54",
+    fontFamily: fonts.semibold,
+    fontSize: 14,
+    marginTop: 6,
+    textAlign: "center",
+  },
+  reviewCard: {
+    backgroundColor: "#fff",
+    borderRadius: 16,
+    padding: 14,
+    borderWidth: 1.5,
+    borderColor: "rgba(58,46,42,0.1)",
+    gap: 8,
+  },
+  reviewBadge: {
+    alignSelf: "flex-start",
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+  reviewFact: {
+    backgroundColor: "#D8EFE8",
+  },
+  reviewMyth: {
+    backgroundColor: "#F8E4E0",
+  },
+  reviewBadgeText: {
+    fontFamily: fonts.extrabold,
+    fontSize: 11,
+    letterSpacing: 0.4,
+  },
+  reviewFactText: {
+    color: "#2F6B63",
+  },
+  reviewMythText: {
     color: "#C44758",
+  },
+  reviewText: {
+    color: "#3A2E2A",
+    fontFamily: fonts.bold,
+    fontSize: 15,
+    lineHeight: 21,
   },
   emptyCard: {
     backgroundColor: "#fff",
