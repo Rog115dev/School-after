@@ -311,73 +311,96 @@ export default function MythGameScreen() {
           </View>
         ) : feedback ? (
           <View style={styles.playScreen}>
-            <View style={styles.roundWrap}>
-              <View style={styles.roundBadge}>
-                <Text style={styles.roundText}>
-                  Round {index + 1} / {items.length}
-                </Text>
+            <View style={styles.roundProgress}>
+              <View style={styles.roundLabelRow}>
+                <View style={styles.roundHighlight}>
+                  <Text style={styles.roundHighlightText}>
+                    Round {index + 1}
+                  </Text>
+                </View>
+                <Text style={styles.roundTotal}> / {items.length}</Text>
+              </View>
+              <View style={styles.progressTrack}>
+                <View
+                  style={[
+                    styles.progressFill,
+                    {
+                      width: `${((index + 1) / Math.max(items.length, 1)) * 100}%`,
+                    },
+                  ]}
+                />
               </View>
             </View>
 
-            <View style={styles.feedbackBody}>
+            <View style={styles.statementMiniCard}>
               <Text style={styles.feedbackStatementLabel}>Statement</Text>
               <Text style={styles.feedbackStatement}>{current.statement}</Text>
+            </View>
 
-              <View
-                style={[
-                  styles.feedbackCard,
-                  correct ? styles.feedbackGood : styles.feedbackBad,
-                ]}
-              >
+            <View style={styles.resultFillCard}>
+              <View style={styles.resultTop}>
                 <View style={styles.feedbackTitleRow}>
-                  <Ionicons
-                    name={correct ? "sparkles" : "bulb"}
-                    size={18}
-                    color={correct ? "#2F6B63" : "#C44758"}
-                  />
-                  <Text
+                  <View
                     style={[
-                      styles.feedbackScore,
-                      { color: correct ? "#2F6B63" : "#C44758" },
+                      styles.resultIconWrap,
+                      correct
+                        ? styles.resultIconGood
+                        : styles.resultIconBad,
                     ]}
                   >
-                    {correct ? "+1 point! " : "Not quite. "}
-                    This is a {current.isMyth ? "myth" : "fact"}
-                  </Text>
+                    <Ionicons
+                      name={correct ? "sparkles" : "bulb"}
+                      size={18}
+                      color={correct ? "#2F6B63" : "#C44758"}
+                    />
+                  </View>
+                  <View style={styles.feedbackTitleCopy}>
+                    <Text
+                      style={[
+                        styles.feedbackScore,
+                        { color: correct ? "#2F6B63" : "#C44758" },
+                      ]}
+                    >
+                      {correct ? "+1 point! " : "Not quite. "}
+                      This is a {current.isMyth ? "myth" : "fact"}
+                    </Text>
+                    <Text style={styles.guess}>
+                      You chose: {guessedMyth ? "myth" : "fact"}
+                    </Text>
+                  </View>
                 </View>
-                <Text style={styles.guess}>
-                  You chose: {guessedMyth ? "myth" : "fact"}
-                </Text>
                 <Text style={styles.feedbackBodyText}>{feedback}</Text>
               </View>
 
-              <View style={styles.tipCard}>
-                <View style={styles.tipsIcon}>
-                  <Ionicons name="bulb" size={16} color="#C44758" />
+              <View style={styles.resultBottom}>
+                <View style={styles.tipCard}>
+                  <View style={styles.tipsIcon}>
+                    <Ionicons name="bulb" size={16} color="#C44758" />
+                  </View>
+                  <Text style={styles.tipText}>
+                    Timing matters as much as the strategy — you'll see that in
+                    Top tips.
+                  </Text>
                 </View>
-                <Text style={styles.tipText}>
-                  Timing matters as much as the strategy — you'll see that in
-                  Top tips.
-                </Text>
+
+                <Pressable
+                  onPress={next}
+                  style={({ pressed }) => [
+                    styles.startBtn,
+                    pressed && { opacity: 0.92 },
+                  ]}
+                  accessibilityRole="button"
+                  accessibilityLabel={
+                    index >= items.length - 1 ? "See score" : "Next"
+                  }
+                >
+                  <Text style={styles.startText}>
+                    {index >= items.length - 1 ? "See score" : "Next"}
+                  </Text>
+                  <Ionicons name="arrow-forward" size={16} color="#fff" />
+                </Pressable>
               </View>
             </View>
-
-            <Pressable
-              onPress={next}
-              style={({ pressed }) => [
-                styles.startBtn,
-                pressed && { opacity: 0.92 },
-              ]}
-              accessibilityRole="button"
-              accessibilityLabel={
-                index >= items.length - 1 ? "See score" : "Next"
-              }
-            >
-              <Text style={styles.startText}>
-                {index >= items.length - 1 ? "See score" : "Next"}
-              </Text>
-              <Ionicons name="arrow-forward" size={16} color="#fff" />
-            </Pressable>
           </View>
         ) : (
           <View style={styles.playScreen}>
@@ -643,6 +666,84 @@ const styles = StyleSheet.create({
     fontFamily: fonts.bold,
     fontSize: 12,
   },
+  roundProgress: {
+    gap: 8,
+  },
+  roundLabelRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  roundHighlight: {
+    backgroundColor: "#F5D56A",
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+  roundHighlightText: {
+    color: "#3A2E2A",
+    fontFamily: fonts.extrabold,
+    fontSize: 12,
+  },
+  roundTotal: {
+    color: "#4C9A8C",
+    fontFamily: fonts.bold,
+    fontSize: 12,
+  },
+  progressTrack: {
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: "rgba(232,106,91,0.18)",
+    overflow: "hidden",
+  },
+  progressFill: {
+    height: "100%",
+    backgroundColor: "#E85D6B",
+    borderRadius: 2,
+  },
+  statementMiniCard: {
+    backgroundColor: "#fff",
+    borderRadius: 18,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    borderWidth: 1.5,
+    borderColor: "rgba(58,46,42,0.1)",
+    gap: 8,
+  },
+  resultFillCard: {
+    flex: 1,
+    backgroundColor: "#fff",
+    borderRadius: 22,
+    padding: 16,
+    borderWidth: 1.5,
+    borderColor: "rgba(58,46,42,0.1)",
+    justifyContent: "space-between",
+    gap: 16,
+    minHeight: 260,
+  },
+  resultTop: {
+    gap: 12,
+  },
+  resultBottom: {
+    gap: 12,
+  },
+  resultIconWrap: {
+    width: 36,
+    height: 36,
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  resultIconGood: {
+    backgroundColor: "#D8EFE8",
+  },
+  resultIconBad: {
+    backgroundColor: "#F8E4E0",
+  },
+  feedbackTitleCopy: {
+    flex: 1,
+    gap: 2,
+  },
   banner: {
     borderRadius: 22,
     paddingVertical: 18,
@@ -732,45 +833,24 @@ const styles = StyleSheet.create({
     fontFamily: fonts.extrabold,
     fontSize: 17,
   },
-  feedbackBody: {
-    flex: 1,
-    gap: 14,
-    justifyContent: "center",
-  },
   feedbackStatementLabel: {
     color: "#8A7A74",
     fontFamily: fonts.bold,
     fontSize: 12,
     letterSpacing: 0.3,
-    textTransform: "uppercase",
   },
   feedbackStatement: {
     color: "#3A2E2A",
     fontFamily: fonts.extrabold,
-    fontSize: 20,
-    lineHeight: 28,
-  },
-  feedbackCard: {
-    borderRadius: 18,
-    padding: 16,
-    gap: 8,
-    borderWidth: 1.5,
-  },
-  feedbackGood: {
-    backgroundColor: "#E8F6F2",
-    borderColor: "rgba(61,139,136,0.25)",
-  },
-  feedbackBad: {
-    backgroundColor: "#FCE8E4",
-    borderColor: "rgba(232,106,91,0.25)",
+    fontSize: 18,
+    lineHeight: 26,
   },
   feedbackTitleRow: {
     flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
+    alignItems: "flex-start",
+    gap: 10,
   },
   feedbackScore: {
-    flex: 1,
     fontFamily: fonts.extrabold,
     fontSize: 17,
     lineHeight: 22,
@@ -790,18 +870,16 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
-    backgroundColor: "#fff",
+    backgroundColor: "#F8E4E0",
     borderRadius: 16,
     paddingVertical: 12,
     paddingHorizontal: 12,
-    borderWidth: 1.5,
-    borderColor: "rgba(58,46,42,0.1)",
   },
   tipsIcon: {
     width: 30,
     height: 30,
     borderRadius: 15,
-    backgroundColor: "#F8E4E0",
+    backgroundColor: "#fff",
     alignItems: "center",
     justifyContent: "center",
   },
