@@ -306,6 +306,7 @@ const styles = StyleSheet.create({
     flex: 2,
     minWidth: 0,
     marginTop: -16,
+    marginBottom: -14,
     backgroundColor: "#F3FBFE",
   },
   heroKicker: {
