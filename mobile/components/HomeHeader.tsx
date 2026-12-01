@@ -221,7 +221,12 @@ export function HomeHeader({
             ))}
           </View>
         </View>
-        <Image source={coverBackground} style={styles.tipOval} />
+        <Image
+          pointerEvents="none"
+          source={require("../assets/top-tips-media.png")}
+          style={styles.tipMedia}
+          resizeMode="contain"
+        />
       </Pressable>
     </View>
   );
@@ -434,12 +439,14 @@ const styles = StyleSheet.create({
   tipsCard: {
     backgroundColor: "#D7EEE8",
     borderRadius: 16,
-    padding: 16,
+    paddingVertical: 16,
+    paddingLeft: 16,
+    paddingRight: 10,
     marginBottom: 12,
     flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 10,
-    overflow: "hidden",
+    alignItems: "center",
+    gap: 6,
+    overflow: "visible",
     shadowColor: "#3A2E2A",
     shadowOpacity: 0.06,
     shadowRadius: 10,
@@ -482,13 +489,10 @@ const styles = StyleSheet.create({
     fontFamily: fonts.bold,
     fontSize: 12,
   },
-  tipOval: {
-    width: 78,
-    height: 110,
-    borderRadius: 39,
+  tipMedia: {
+    width: 118,
+    height: 140,
     flexShrink: 0,
-    alignSelf: "center",
-    borderWidth: 3,
-    borderColor: "#fff",
+    marginRight: -6,
   },
 });
