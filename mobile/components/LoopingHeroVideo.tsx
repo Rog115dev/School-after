@@ -25,14 +25,30 @@ export function LoopingHeroVideo({ style }: Props) {
     }
   }, [focused]);
 
-  const frame = StyleSheet.flatten(style);
+  const frame = StyleSheet.flatten(style) || {};
+  const {
+    borderTopRightRadius,
+    borderTopLeftRadius,
+    borderBottomRightRadius,
+    borderBottomLeftRadius,
+    borderRadius,
+    ...box
+  } = frame;
+
+  const corners = {
+    borderRadius,
+    borderTopRightRadius,
+    borderTopLeftRadius,
+    borderBottomRightRadius,
+    borderBottomLeftRadius,
+  };
 
   return (
-    <View style={[styles.wrap, frame]}>
+    <View style={[styles.wrap, box, corners]}>
       <Video
         ref={ref}
         source={require("../assets/videos/louise-mark.mp4")}
-        style={[styles.video, frame]}
+        style={styles.video}
         resizeMode={ResizeMode.CONTAIN}
         shouldPlay={focused}
         isLooping

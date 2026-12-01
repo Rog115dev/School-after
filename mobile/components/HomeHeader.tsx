@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import {
   Image,
   Pressable,
@@ -8,10 +9,21 @@ import {
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
+import Animated, {
+  cancelAnimation,
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withRepeat,
+  withTiming,
+} from "react-native-reanimated";
 import { LoopingHeroVideo } from "@/components/LoopingHeroVideo";
 import { BrandMark } from "@/components/BrandMark";
 import { coverBackground, coverQuestion } from "@/constants/cover";
 import { fonts } from "@/constants/theme";
+
+/** How long each question slide stays on screen (progress timeline). */
+const SLIDE_DURATION_MS = 5000;
 
 const TIP_CHIPS: Array<{ label: string; icon: keyof typeof Ionicons.glyphMap }> = [
   { label: "Wait time", icon: "time-outline" },
@@ -44,8 +56,24 @@ export function HomeHeader({
   const { width } = useWindowDimensions();
   const pad = Math.max(14, Math.min(20, width * 0.045));
   const heroHeight = Math.max(168, Math.min(210, width * 0.48));
-  const mascot = Math.max(96, Math.min(130, width * 0.3));
   const iconSize = Math.max(52, Math.min(62, (width - pad * 2 - 40) / 5));
+  const heroRadius = 28;
+
+  const slideProgress = useSharedValue(0);
+
+  useEffect(() => {
+    slideProgress.value = 0;
+    slideProgress.value = withRepeat(
+      withTiming(1, { duration: SLIDE_DURATION_MS, easing: Easing.linear }),
+      -1,
+      false
+    );
+    return () => cancelAnimation(slideProgress);
+  }, [slideProgress]);
+
+  const progressFillStyle = useAnimatedStyle(() => ({
+    width: `${slideProgress.value * 100}%`,
+  }));
 
   const shortcuts = [
     { label: "Questions", icon: "chatbubbles" as const, color: "#F2785C", onPress: onQuestions },
@@ -88,7 +116,7 @@ export function HomeHeader({
           colors={["#F2785C", "#E85A4F", "#D94A55"]}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
-          style={[styles.hero, { minHeight: heroHeight }]}
+          style={[styles.hero, { minHeight: heroHeight, borderRadius: heroRadius }]}
         >
           <View
             pointerEvents="none"
@@ -99,23 +127,31 @@ export function HomeHeader({
             style={[styles.heroGlow, { bottom: -40, left: -30, backgroundColor: "rgba(255,255,255,0.18)" }]}
           />
           <View style={styles.heroRow}>
-            <View style={styles.heroText}>
-              <Text style={styles.heroKicker}>Your first step</Text>
-              <Text
-                style={[
-                  styles.heroTitle,
-                  { fontSize: width < 360 ? 20 : 22, lineHeight: width < 360 ? 26 : 28 },
-                ]}
-              >
-                {coverQuestion}
-              </Text>
-              <Text style={styles.heroSub}>Little moments. Big love. We’re with you.</Text>
+            {/* Left 3/5 — question slide + display-time progress */}
+            <View style={styles.heroSlide}>
+              <View style={styles.heroText}>
+                <Text style={styles.heroKicker}>Your first step</Text>
+                <Text
+                  style={[
+                    styles.heroTitle,
+                    { fontSize: width < 360 ? 20 : 22, lineHeight: width < 360 ? 26 : 28 },
+                  ]}
+                >
+                  {coverQuestion}
+                </Text>
+                <Text style={styles.heroSub}>Little moments. Big love. We’re with you.</Text>
+              </View>
+              <View style={styles.progressTrack} accessibilityLabel="Question slide timer">
+                <Animated.View style={[styles.progressFill, progressFillStyle]} />
+              </View>
             </View>
-            <LoopingHeroVideo style={{ width: mascot, height: mascot * 1.15 }} />
-          </View>
-          <View style={styles.progressTrack}>
-            <View style={styles.progressFill} />
-            <View style={styles.progressThumb} />
+            {/* Right 2/5 — video keeps fixed height; top-right radius matches hero */}
+            <LoopingHeroVideo
+              style={[
+                styles.heroVideo,
+                { height: heroHeight, borderTopRightRadius: heroRadius },
+              ]}
+            />
           </View>
         </LinearGradient>
       </Pressable>
@@ -160,10 +196,10 @@ export function HomeHeader({
             <Ionicons name="arrow-up" size={18} color="#fff" style={{ transform: [{ rotate: "45deg" }] }} />
           </View>
         </View>
-        {/* Figma: two overlapping circles on the right, clipped by the card edge */}
         <View pointerEvents="none" style={styles.overlapThumbs}>
-          <Image source={coverBackground} style={[styles.overlapThumb, styles.overlapBack]} />
-          <Image source={coverBackground} style={[styles.overlapThumb, styles.overlapFront]} />
+          <View style={styles.overlapAccent} />
+          <Image source={coverBackground} style={[styles.overlapThumb, styles.overlapSmall]} />
+          <Image source={coverBackground} style={[styles.overlapThumb, styles.overlapLarge]} />
         </View>
       </Pressable>
 
@@ -236,10 +272,10 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   hero: {
-    borderRadius: 28,
-    paddingHorizontal: 18,
+    paddingLeft: 18,
     paddingTop: 16,
     paddingBottom: 14,
+    paddingRight: 0,
     overflow: "hidden",
   },
   heroGlow: {
@@ -249,14 +285,28 @@ const styles = StyleSheet.create({
     borderRadius: 70,
   },
   heroRow: {
+    flex: 1,
     flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
+    alignItems: "flex-start",
+    minHeight: 140,
+  },
+  heroSlide: {
+    flex: 3,
+    minWidth: 0,
+    paddingRight: 10,
+    paddingBottom: 2,
+    justifyContent: "space-between",
+    alignSelf: "stretch",
   },
   heroText: {
-    flex: 1,
     minWidth: 0,
     paddingRight: 4,
+  },
+  heroVideo: {
+    flex: 2,
+    minWidth: 0,
+    marginTop: -16,
+    backgroundColor: "#F3FBFE",
   },
   heroKicker: {
     color: "rgba(255,255,255,0.85)",
@@ -279,25 +329,17 @@ const styles = StyleSheet.create({
     lineHeight: 18,
   },
   progressTrack: {
-    marginTop: 14,
-    height: 6,
+    marginTop: 12,
+    height: 4,
     borderRadius: 999,
     backgroundColor: "rgba(255,255,255,0.28)",
+    overflow: "hidden",
     justifyContent: "center",
   },
   progressFill: {
-    width: "38%",
-    height: 6,
+    height: 4,
     borderRadius: 999,
     backgroundColor: "rgba(255,255,255,0.9)",
-  },
-  progressThumb: {
-    position: "absolute",
-    left: "34%",
-    width: 16,
-    height: 16,
-    borderRadius: 8,
-    backgroundColor: "#fff",
   },
   shortcutRow: {
     flexDirection: "row",
@@ -322,14 +364,13 @@ const styles = StyleSheet.create({
   questionsCard: {
     backgroundColor: "#F6E3D6",
     borderRadius: 16,
-    paddingTop: 16,
-    paddingBottom: 16,
+    paddingVertical: 16,
     paddingLeft: 16,
-    paddingRight: 8,
+    paddingRight: 12,
     marginBottom: 12,
-    minHeight: 148,
-    overflow: "hidden",
-    position: "relative",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
     shadowColor: "#3A2E2A",
     shadowOpacity: 0.08,
     shadowRadius: 12,
@@ -337,9 +378,8 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   questionsCopy: {
-    width: "62%",
-    maxWidth: 220,
-    zIndex: 1,
+    flex: 1,
+    minWidth: 0,
   },
   questionsArrow: {
     width: 40,
@@ -351,27 +391,44 @@ const styles = StyleSheet.create({
     marginTop: 14,
   },
   overlapThumbs: {
+    width: 108,
+    height: 112,
+    flexShrink: 0,
+    marginRight: -2,
+  },
+  overlapAccent: {
     position: "absolute",
-    right: -22,
-    top: 12,
-    width: 118,
-    height: 118,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: "rgba(255, 176, 120, 0.55)",
+    top: 4,
+    left: 28,
+    zIndex: 0,
   },
   overlapThumb: {
-    width: 88,
-    height: 88,
-    borderRadius: 44,
+    position: "absolute",
     borderWidth: 3,
     borderColor: "#fff",
-    position: "absolute",
+    backgroundColor: "#E8D5C8",
   },
-  overlapBack: {
+  /** Bottom-left smaller circle (behind) */
+  overlapSmall: {
+    width: 58,
+    height: 58,
+    borderRadius: 29,
     left: 0,
-    top: 22,
+    bottom: 0,
+    zIndex: 1,
   },
-  overlapFront: {
-    right: 6,
+  /** Top-right larger circle (front) */
+  overlapLarge: {
+    width: 78,
+    height: 78,
+    borderRadius: 39,
+    right: 0,
     top: 0,
+    zIndex: 2,
   },
   tipsCard: {
     backgroundColor: "#D7EEE8",
