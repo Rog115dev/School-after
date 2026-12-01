@@ -12,15 +12,13 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { api, trackEvent } from "@/lib/api";
-import { useSession } from "@/context/SessionContext";
+import { api } from "@/lib/api";
 import {
   getFavourites,
   saveFavourites,
   type Favourite,
 } from "@/lib/storage";
 import { Loading } from "@/components/ui";
-import { ResourceModal } from "@/components/ResourceModal";
 import { Toast } from "@/components/Toast";
 import { fonts, spacing } from "@/constants/theme";
 
@@ -37,22 +35,12 @@ type SubtopicDetail = {
   mythFactSets: Array<{ id: string; title: string; items: unknown[] }>;
 };
 
-type ModalState =
-  | { open: false }
-  | {
-      open: true;
-      title: string;
-      items: Array<{ id: string; title: string; vimeoUrl: string }>;
-    };
-
 export default function SubtopicScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { session } = useSession();
   const router = useRouter();
   const [data, setData] = useState<SubtopicDetail | null>(null);
   const [favourites, setFavourites] = useState<Favourite[]>([]);
   const [loading, setLoading] = useState(true);
-  const [modal, setModal] = useState<ModalState>({ open: false });
   const [toast, setToast] = useState("");
 
   useFocusEffect(
@@ -99,21 +87,6 @@ export default function SubtopicScreen() {
     setToast(saved ? "Removed from favourites" : "Saved to favourites");
   }
 
-  function openVideos(
-    title: string,
-    items: Array<{ id: string; title: string; vimeoUrl: string }>
-  ) {
-    if (!items.length) return;
-    items.forEach((v) =>
-      trackEvent("video_play", session?.schoolId, {
-        videoId: v.id,
-        title: v.title,
-        subtopicId: subtopic.id,
-      })
-    );
-    setModal({ open: true, title, items });
-  }
-
   return (
     <View style={styles.screen}>
       <LinearGradient
@@ -151,6 +124,12 @@ export default function SubtopicScreen() {
           showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.page}
         >
+          <Text style={styles.pathwayKicker}>Your chosen topic</Text>
+          <Text style={styles.pathwayTitle}>Your pathway</Text>
+          <Text style={styles.pathwaySub}>
+            Watch, play, and try gentle ideas.
+          </Text>
+
           <Animated.View entering={FadeInDown.duration(280)}>
             <LinearGradient
               colors={["#4FA3A0", "#3D8B88", "#2F6B63"]}
@@ -172,7 +151,7 @@ export default function SubtopicScreen() {
               accessibilityRole="button"
               accessibilityLabel="Intro video"
               disabled={!explanation.length}
-              onPress={() => openVideos("Intro video", explanation)}
+              onPress={() => router.push(`/intro/${subtopic.id}`)}
               style={({ pressed }) => [
                 styles.gridCard,
                 !explanation.length && styles.disabled,
@@ -209,17 +188,17 @@ export default function SubtopicScreen() {
             </Pressable>
           </View>
 
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Try this at home"
-            disabled={!challenge.length}
-            onPress={() => openVideos("Try this at home", challenge)}
-            style={({ pressed }) => [
-              styles.homeCard,
-              !challenge.length && styles.disabled,
-              pressed && challenge.length ? { opacity: 0.94 } : null,
-            ]}
-          >
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Try this at home"
+              disabled={!challenge.length}
+              onPress={() => router.push(`/try-home/${subtopic.id}`)}
+              style={({ pressed }) => [
+                styles.homeCard,
+                !challenge.length && styles.disabled,
+                pressed && challenge.length ? { opacity: 0.94 } : null,
+              ]}
+            >
             <View style={styles.homeIcon}>
               <Ionicons name="home-outline" size={20} color="#2F6B63" />
             </View>
@@ -290,12 +269,6 @@ export default function SubtopicScreen() {
         </ScrollView>
       </SafeAreaView>
 
-      <ResourceModal
-        open={modal.open}
-        title={modal.open ? modal.title : ""}
-        items={modal.open ? modal.items : []}
-        onClose={() => setModal({ open: false })}
-      />
       <Toast message={toast} visible={!!toast} onHide={() => setToast("")} />
     </View>
   );
@@ -340,6 +313,26 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingBottom: 110,
     gap: 12,
+  },
+  pathwayKicker: {
+    color: "#C44758",
+    fontFamily: fonts.semibold,
+    fontSize: 13,
+    fontStyle: "italic",
+  },
+  pathwayTitle: {
+    color: "#243044",
+    fontFamily: fonts.extrabold,
+    fontSize: 28,
+    letterSpacing: -0.5,
+    marginTop: -4,
+  },
+  pathwaySub: {
+    color: "#6B625B",
+    fontFamily: fonts.semibold,
+    fontSize: 14,
+    marginTop: -4,
+    marginBottom: 4,
   },
   focusCard: {
     borderRadius: 22,

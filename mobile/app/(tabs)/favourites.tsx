@@ -49,9 +49,7 @@ export default function FavouritesScreen() {
                 <View style={styles.headerCopy}>
                   <Text style={styles.kicker}>Kept with love</Text>
                   <Text style={styles.title}>Favourites</Text>
-                  <Text style={styles.subtitle}>
-                    Your saved questions & topics
-                  </Text>
+                  <Text style={styles.subtitle}>Saved questions & tips</Text>
                 </View>
               </View>
               {items.length > 0 ? (
@@ -61,7 +59,9 @@ export default function FavouritesScreen() {
           }
           ListEmptyComponent={
             <View style={styles.emptyCard}>
-              <Image source={coverBackground} style={styles.emptyAvatar} />
+              <View style={styles.emptyAvatarRing}>
+                <Image source={coverBackground} style={styles.emptyAvatar} />
+              </View>
               <Text style={styles.emptyTitle}>Nothing saved yet</Text>
               <Text style={styles.emptyBody}>
                 Tap the star on a topic to keep it close for later.
@@ -75,6 +75,7 @@ export default function FavouritesScreen() {
                   pressed && { opacity: 0.9 },
                 ]}
               >
+                <Ionicons name="chatbubble-ellipses" size={16} color="#fff" />
                 <Text style={styles.browseText}>Browse questions</Text>
               </Pressable>
             </View>
@@ -244,16 +245,24 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "rgba(58,46,42,0.06)",
   },
+  emptyAvatarRing: {
+    width: 104,
+    height: 104,
+    borderRadius: 52,
+    backgroundColor: "#FCE8E4",
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 16,
+  },
   emptyAvatar: {
     width: 88,
     height: 88,
     borderRadius: 44,
-    marginBottom: 16,
   },
   emptyTitle: {
     color: "#243044",
     fontFamily: fonts.extrabold,
-    fontSize: 20,
+    fontSize: 17,
     marginBottom: 8,
     textAlign: "center",
   },
@@ -266,6 +275,9 @@ const styles = StyleSheet.create({
     marginBottom: 18,
   },
   browseBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
     backgroundColor: "#E86A5B",
     borderRadius: 999,
     paddingHorizontal: 22,

@@ -8,6 +8,8 @@ export default function HomeStack() {
       <Stack.Screen name="questions" />
       <Stack.Screen name="question/[id]" />
       <Stack.Screen name="subtopic/[id]" />
+      <Stack.Screen name="intro/[subtopicId]" />
+      <Stack.Screen name="try-home/[subtopicId]" />
       <Stack.Screen name="myth/[id]" />
     </Stack>
   );

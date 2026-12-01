@@ -208,33 +208,41 @@ export default function NotesScreen() {
                 <View style={styles.headerCopy}>
                   <Text style={styles.kicker}>Your space</Text>
                   <Text style={styles.title}>Notes</Text>
-                  <Text style={styles.subtitle}>Capture what matters</Text>
+                  <Text style={styles.subtitle}>
+                    Capture what matters to your family
+                  </Text>
                 </View>
               </View>
             </View>
 
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Write a note"
-              onPress={() => {
-                setDraft("");
-                setPanel("write");
-              }}
-              style={({ pressed }) => [
-                styles.writeBtn,
-                pressed && { opacity: 0.94 },
-              ]}
-            >
-              <View style={styles.writeIcon}>
-                <Ionicons name="create-outline" size={18} color="#C44758" />
+            <View style={styles.pills}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Write a note"
+                onPress={() => {
+                  setDraft("");
+                  setPanel("write");
+                }}
+                style={({ pressed }) => [
+                  styles.pill,
+                  styles.pillWrite,
+                  pressed && { opacity: 0.94 },
+                ]}
+              >
+                <Ionicons name="create-outline" size={16} color="#3A2E2A" />
+                <Text style={styles.pillWriteText}>Write</Text>
+              </Pressable>
+              <View style={[styles.pill, styles.pillSaved]}>
+                <Ionicons name="folder-outline" size={16} color="#fff" />
+                <Text style={styles.pillSavedText}>Saved {notes.length}</Text>
               </View>
-              <Text style={styles.writeLabel}>Write</Text>
-              <Ionicons name="chevron-forward" size={16} color="#6B625B" />
-            </Pressable>
+            </View>
 
             {!notes.length ? (
               <View style={styles.emptyCard}>
-                <Image source={coverBackground} style={styles.emptyAvatar} />
+                <View style={styles.emptyAvatarRing}>
+                  <Image source={coverBackground} style={styles.emptyAvatar} />
+                </View>
                 <Text style={styles.emptyTitle}>No notes yet</Text>
                 <Text style={styles.emptyBody}>
                   Jot down questions, things you notice, and who to speak to.
@@ -242,11 +250,6 @@ export default function NotesScreen() {
               </View>
             ) : (
               <View style={styles.list}>
-                <Text style={styles.count}>
-                  {notes.length === 1
-                    ? "1 saved note"
-                    : `${notes.length} saved notes`}
-                </Text>
                 {notes.map((item, index) => (
                   <Animated.View
                     key={item.id}
@@ -353,30 +356,36 @@ const styles = StyleSheet.create({
     fontSize: 15,
     marginTop: 2,
   },
-  writeBtn: {
+  pills: {
+    flexDirection: "row",
+    gap: 10,
+  },
+  pill: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
+    gap: 8,
+    borderRadius: 999,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+  },
+  pillWrite: {
+    flex: 1,
     backgroundColor: "#FFFFFF",
-    borderRadius: 16,
-    paddingVertical: 14,
-    paddingHorizontal: 14,
     borderWidth: 1,
     borderColor: "rgba(58,46,42,0.08)",
   },
-  writeIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: "#FCE8E4",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  writeLabel: {
-    flex: 1,
-    color: "#243044",
+  pillWriteText: {
+    color: "#3A2E2A",
     fontFamily: fonts.extrabold,
-    fontSize: 17,
+    fontSize: 15,
+  },
+  pillSaved: {
+    backgroundColor: "#E86A5B",
+  },
+  pillSavedText: {
+    color: "#fff",
+    fontFamily: fonts.extrabold,
+    fontSize: 15,
   },
   emptyCard: {
     alignItems: "center",
@@ -387,16 +396,24 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "rgba(58,46,42,0.06)",
   },
+  emptyAvatarRing: {
+    width: 104,
+    height: 104,
+    borderRadius: 52,
+    backgroundColor: "#FCE8E4",
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 16,
+  },
   emptyAvatar: {
     width: 88,
     height: 88,
     borderRadius: 44,
-    marginBottom: 16,
   },
   emptyTitle: {
     color: "#243044",
     fontFamily: fonts.extrabold,
-    fontSize: 20,
+    fontSize: 17,
     marginBottom: 8,
     textAlign: "center",
   },
@@ -409,11 +426,6 @@ const styles = StyleSheet.create({
   },
   list: {
     gap: 12,
-  },
-  count: {
-    color: "#C44758",
-    fontFamily: fonts.bold,
-    fontSize: 13,
   },
   card: {
     flexDirection: "row",
