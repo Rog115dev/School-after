@@ -1,12 +1,14 @@
 import { useCallback, useState } from "react";
 import {
   Image,
+  ImageBackground,
   Linking,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
   View,
+  useWindowDimensions,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
@@ -39,16 +41,22 @@ export default function IntroVideoScreen() {
   const { subtopicId } = useLocalSearchParams<{ subtopicId: string }>();
   const { session } = useSession();
   const router = useRouter();
+  const { width } = useWindowDimensions();
   const [data, setData] = useState<SubtopicDetail | null>(null);
   const [favourites, setFavourites] = useState<Favourite[]>([]);
   const [loading, setLoading] = useState(true);
   const [index, setIndex] = useState(0);
+  const [playing, setPlaying] = useState(false);
   const [toast, setToast] = useState("");
+
+  const heroWidth = width - spacing.md * 2;
+  const heroHeight = Math.round(heroWidth * 0.62);
 
   useFocusEffect(
     useCallback(() => {
       if (!subtopicId) return;
       setLoading(true);
+      setPlaying(false);
       Promise.all([
         api<SubtopicDetail>(`/api/content/public/subtopics/${subtopicId}`),
         getFavourites(),
@@ -57,16 +65,9 @@ export default function IntroVideoScreen() {
           setData(detail);
           setFavourites(favs);
           setIndex(0);
-          detail.explanationVideos.forEach((v) =>
-            trackEvent("video_play", session?.schoolId, {
-              videoId: v.id,
-              title: v.title,
-              subtopicId: detail.id,
-            })
-          );
         })
         .finally(() => setLoading(false));
-    }, [subtopicId, session?.schoolId])
+    }, [subtopicId])
   );
 
   if (loading || !data) return <Loading />;
@@ -74,6 +75,11 @@ export default function IntroVideoScreen() {
   const videos = data.explanationVideos;
   const current = videos[index];
   const saved = favourites.some((f) => f.id === data.id);
+  const headline =
+    current?.title?.trim() || "Everyday moments that build communication";
+  const body =
+    data.description?.trim() ||
+    "A short intro on what to notice — and what to try first.";
 
   async function toggleFavourite() {
     const next = saved
@@ -90,6 +96,16 @@ export default function IntroVideoScreen() {
     setFavourites(next);
     await saveFavourites(next);
     setToast(saved ? "Removed from favourites" : "Saved to favourites");
+  }
+
+  function startPlayback() {
+    if (!current) return;
+    trackEvent("video_play", session?.schoolId, {
+      videoId: current.id,
+      title: current.title,
+      subtopicId: data!.id,
+    });
+    setPlaying(true);
   }
 
   return (
@@ -147,40 +163,76 @@ export default function IntroVideoScreen() {
               </Text>
             </View>
           ) : (
-            <View style={styles.playerCard}>
-              <VimeoPlayer url={current.vimeoUrl} title={current.title} active />
-              <Text style={styles.videoTitle}>{current.title}</Text>
-              {data.description ? (
-                <Text style={styles.videoBody}>{data.description}</Text>
-              ) : (
-                <Text style={styles.videoBody}>
-                  A short intro on what to notice — and what to try first.
-                </Text>
-              )}
-              {videos.length > 1 ? (
-                <View style={styles.pager}>
-                  <Pressable
-                    disabled={index === 0}
-                    onPress={() => setIndex((i) => Math.max(0, i - 1))}
-                    style={[styles.pagerBtn, index === 0 && styles.pagerOff]}
-                  >
-                    <Text style={styles.pagerText}>Previous</Text>
-                  </Pressable>
-                  <Pressable
-                    disabled={index >= videos.length - 1}
-                    onPress={() =>
-                      setIndex((i) => Math.min(videos.length - 1, i + 1))
-                    }
-                    style={[
-                      styles.pagerBtn,
-                      index >= videos.length - 1 && styles.pagerOff,
-                    ]}
-                  >
-                    <Text style={styles.pagerText}>Next</Text>
-                  </Pressable>
+            <>
+              {playing ? (
+                <View style={styles.playerWrap}>
+                  <VimeoPlayer
+                    url={current.vimeoUrl}
+                    title={current.title}
+                    active
+                  />
+                  {videos.length > 1 ? (
+                    <View style={styles.pager}>
+                      <Pressable
+                        disabled={index === 0}
+                        onPress={() => {
+                          setIndex((i) => Math.max(0, i - 1));
+                          setPlaying(false);
+                        }}
+                        style={[styles.pagerBtn, index === 0 && styles.pagerOff]}
+                      >
+                        <Text style={styles.pagerText}>Previous</Text>
+                      </Pressable>
+                      <Pressable
+                        disabled={index >= videos.length - 1}
+                        onPress={() => {
+                          setIndex((i) => Math.min(videos.length - 1, i + 1));
+                          setPlaying(false);
+                        }}
+                        style={[
+                          styles.pagerBtn,
+                          index >= videos.length - 1 && styles.pagerOff,
+                        ]}
+                      >
+                        <Text style={styles.pagerText}>Next</Text>
+                      </Pressable>
+                    </View>
+                  ) : null}
                 </View>
-              ) : null}
-            </View>
+              ) : (
+                <Pressable
+                  onPress={startPlayback}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Play ${current.title}`}
+                  style={({ pressed }) => [
+                    styles.heroCard,
+                    { height: heroHeight },
+                    pressed && { opacity: 0.96 },
+                  ]}
+                >
+                  <ImageBackground
+                    source={coverBackground}
+                    style={styles.heroBg}
+                    imageStyle={styles.heroImg}
+                    resizeMode="cover"
+                  >
+                    <LinearGradient
+                      colors={["rgba(36,48,68,0.05)", "rgba(36,48,68,0.35)"]}
+                      style={styles.heroScrim}
+                    >
+                      <View style={styles.playBtn}>
+                        <Ionicons name="play" size={28} color="#243044" />
+                      </View>
+                    </LinearGradient>
+                  </ImageBackground>
+                </Pressable>
+              )}
+
+              <View style={styles.infoCard}>
+                <Text style={styles.headline}>{headline}</Text>
+                <Text style={styles.body}>{body}</Text>
+              </View>
+            </>
           )}
 
           <View style={styles.actions}>
@@ -270,10 +322,9 @@ const styles = StyleSheet.create({
   },
   headerCopy: { flex: 1 },
   kicker: {
-    color: "#C44758",
-    fontFamily: fonts.semibold,
+    color: "#6B625B",
+    fontFamily: fonts.medium,
     fontSize: 13,
-    fontStyle: "italic",
   },
   title: {
     color: "#243044",
@@ -288,21 +339,67 @@ const styles = StyleSheet.create({
     fontSize: 13,
     marginTop: 2,
   },
-  playerCard: {
+  heroCard: {
+    borderRadius: 22,
+    overflow: "hidden",
+    backgroundColor: "#FFFFFF",
+    borderWidth: 1.5,
+    borderColor: "rgba(58,46,42,0.12)",
+    padding: 6,
+    shadowColor: "#243044",
+    shadowOpacity: 0.1,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 3,
+  },
+  heroBg: {
+    flex: 1,
+    borderRadius: 16,
+    overflow: "hidden",
+    backgroundColor: "#E8D5C8",
+  },
+  heroImg: {
+    borderRadius: 16,
+  },
+  heroScrim: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  playBtn: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: "rgba(255,255,255,0.95)",
+    alignItems: "center",
+    justifyContent: "center",
+    paddingLeft: 3,
+    borderWidth: 1.5,
+    borderColor: "rgba(58,46,42,0.1)",
+  },
+  playerWrap: {
     backgroundColor: "#fff",
     borderRadius: 20,
-    padding: 12,
+    padding: 10,
     gap: 10,
-    borderWidth: 1,
-    borderColor: "rgba(58,46,42,0.06)",
+    borderWidth: 1.5,
+    borderColor: "rgba(58,46,42,0.12)",
   },
-  videoTitle: {
+  infoCard: {
+    backgroundColor: "#fff",
+    borderRadius: 20,
+    padding: 16,
+    gap: 8,
+    borderWidth: 1.5,
+    borderColor: "rgba(58,46,42,0.12)",
+  },
+  headline: {
     color: "#243044",
     fontFamily: fonts.extrabold,
     fontSize: 18,
     lineHeight: 24,
   },
-  videoBody: {
+  body: {
     color: "#6B625B",
     fontFamily: fonts.semibold,
     fontSize: 14,
@@ -332,8 +429,8 @@ const styles = StyleSheet.create({
     backgroundColor: "#fff",
     borderRadius: 16,
     paddingVertical: 14,
-    borderWidth: 1,
-    borderColor: "rgba(58,46,42,0.08)",
+    borderWidth: 1.5,
+    borderColor: "rgba(58,46,42,0.14)",
   },
   actionText: {
     color: "#243044",
@@ -348,6 +445,8 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     paddingVertical: 12,
     paddingHorizontal: 12,
+    borderWidth: 1.5,
+    borderColor: "rgba(196,71,88,0.18)",
   },
   tipsIcon: {
     width: 30,
@@ -356,23 +455,27 @@ const styles = StyleSheet.create({
     backgroundColor: "#fff",
     alignItems: "center",
     justifyContent: "center",
+    borderWidth: 1,
+    borderColor: "rgba(58,46,42,0.1)",
   },
   tipsText: {
     flex: 1,
     color: "#3A2E2A",
-    fontFamily: fonts.semibold,
+    fontFamily: fonts.medium,
     fontSize: 14,
-    lineHeight: 19,
+    lineHeight: 20,
   },
   tipsEm: {
-    fontFamily: fonts.extrabold,
-    color: "#C44758",
+    fontFamily: fonts.bold,
+    color: "#3A2E2A",
   },
   emptyCard: {
     backgroundColor: "#fff",
     borderRadius: 20,
     padding: 22,
     alignItems: "center",
+    borderWidth: 1.5,
+    borderColor: "rgba(58,46,42,0.12)",
   },
   emptyTitle: {
     color: "#243044",
