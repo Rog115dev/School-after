@@ -1,10 +1,20 @@
 import { useCallback, useState } from "react";
-import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
+import {
+  FlatList,
+  Image,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+import Animated, { FadeInDown } from "react-native-reanimated";
+import { LinearGradient } from "expo-linear-gradient";
 import { useFocusEffect, useRouter } from "expo-router";
+import { Ionicons } from "@expo/vector-icons";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { getFavourites, type Favourite } from "@/lib/storage";
-import { AppChrome, PillBanner } from "@/components/AppChrome";
-import { Empty } from "@/components/ui";
-import { colors, spacing } from "@/constants/theme";
+import { coverBackground } from "@/constants/cover";
+import { fonts, spacing } from "@/constants/theme";
 
 export default function FavouritesScreen() {
   const [items, setItems] = useState<Favourite[]>([]);
@@ -16,75 +26,254 @@ export default function FavouritesScreen() {
     }, [])
   );
 
+  const countLabel =
+    items.length === 1 ? "1 saved item" : `${items.length} saved items`;
+
   return (
-    <AppChrome contentStyle={{ paddingTop: spacing.md }}>
-      <PillBanner label="Favourites" />
-      <FlatList
-        data={items}
-        keyExtractor={(item) => item.id}
-        ListEmptyComponent={
-          <Empty text="Favourite a page or tip to see it here." />
-        }
-        renderItem={({ item, index }) => {
-          const dot = colors.numberDots[index % colors.numberDots.length];
-          return (
-            <Pressable
-              style={({ pressed }) => [styles.row, pressed && { opacity: 0.75 }]}
-              onPress={() => {
-                if (item.kind === "subtopic") {
-                  router.push(`/subtopic/${item.id}`);
-                }
-              }}
-            >
-              <View style={[styles.dot, { backgroundColor: dot }]}>
-                <Text style={styles.dotText}>★</Text>
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.title}>{item.title}</Text>
-                <Text style={styles.meta}>{item.subtitle || item.kind}</Text>
-              </View>
-              <Text style={styles.chevron}>›</Text>
-            </Pressable>
-          );
-        }}
+    <View style={styles.screen}>
+      <LinearGradient
+        colors={["#F8D7C8", "#F4EFEA", "#E8F3F6"]}
+        locations={[0, 0.45, 1]}
+        style={StyleSheet.absoluteFill}
       />
-    </AppChrome>
+      <SafeAreaView style={styles.flex} edges={["top"]}>
+        <FlatList
+          data={items}
+          keyExtractor={(item) => item.id}
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={styles.content}
+          ListHeaderComponent={
+            <View style={styles.header}>
+              <View style={styles.headerRow}>
+                <Image source={coverBackground} style={styles.avatar} />
+                <View style={styles.headerCopy}>
+                  <Text style={styles.kicker}>Kept with love</Text>
+                  <Text style={styles.title}>Favourites</Text>
+                  <Text style={styles.subtitle}>
+                    Your saved questions & topics
+                  </Text>
+                </View>
+              </View>
+              {items.length > 0 ? (
+                <Text style={styles.count}>{countLabel}</Text>
+              ) : null}
+            </View>
+          }
+          ListEmptyComponent={
+            <View style={styles.emptyCard}>
+              <Image source={coverBackground} style={styles.emptyAvatar} />
+              <Text style={styles.emptyTitle}>Nothing saved yet</Text>
+              <Text style={styles.emptyBody}>
+                Tap the star on a topic to keep it close for later.
+              </Text>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Browse questions"
+                onPress={() => router.push("/(tabs)/(home)/questions")}
+                style={({ pressed }) => [
+                  styles.browseBtn,
+                  pressed && { opacity: 0.9 },
+                ]}
+              >
+                <Text style={styles.browseText}>Browse questions</Text>
+              </Pressable>
+            </View>
+          }
+          renderItem={({ item, index }) => (
+            <Animated.View
+              entering={FadeInDown.delay(Math.min(index, 8) * 40).duration(280)}
+            >
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={item.title}
+                onPress={() => {
+                  if (item.kind === "subtopic") {
+                    router.push(`/subtopic/${item.id}`);
+                  } else if (item.kind === "topTip") {
+                    router.push("/(tabs)/tips");
+                  }
+                }}
+                style={({ pressed }) => [
+                  styles.card,
+                  pressed && { opacity: 0.94 },
+                ]}
+              >
+                <Image source={coverBackground} style={styles.thumb} />
+                <View style={styles.cardCopy}>
+                  <Text style={styles.cardKind}>
+                    {item.kind === "topTip" ? "Saved tip" : "Saved topic"}
+                  </Text>
+                  <Text style={styles.cardTitle} numberOfLines={2}>
+                    {item.title}
+                  </Text>
+                  {item.subtitle ? (
+                    <Text style={styles.cardSub} numberOfLines={1}>
+                      {item.subtitle}
+                    </Text>
+                  ) : null}
+                </View>
+                <View style={styles.chevron}>
+                  <Ionicons name="chevron-forward" size={16} color="#6B625B" />
+                </View>
+              </Pressable>
+            </Animated.View>
+          )}
+        />
+      </SafeAreaView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  row: {
+  screen: {
+    flex: 1,
+    backgroundColor: "#FFF8F4",
+  },
+  flex: {
+    flex: 1,
+  },
+  content: {
+    flexGrow: 1,
+    paddingHorizontal: spacing.md,
+    paddingBottom: 110,
+    gap: 12,
+  },
+  header: {
+    marginBottom: 4,
+    paddingTop: 4,
+  },
+  headerRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
+  },
+  avatar: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    borderWidth: 2,
+    borderColor: "#fff",
+  },
+  headerCopy: {
+    flex: 1,
+  },
+  kicker: {
+    color: "#C44758",
+    fontFamily: fonts.semibold,
+    fontSize: 13,
+    fontStyle: "italic",
+    marginBottom: 2,
+  },
+  title: {
+    color: "#243044",
+    fontFamily: fonts.extrabold,
+    fontSize: 34,
+    letterSpacing: -0.6,
+    lineHeight: 38,
+  },
+  subtitle: {
+    color: "#6B625B",
+    fontFamily: fonts.semibold,
+    fontSize: 15,
+    marginTop: 2,
+  },
+  count: {
+    color: "#C44758",
+    fontFamily: fonts.bold,
+    fontSize: 13,
+    marginTop: 14,
+  },
+  card: {
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    paddingVertical: 14,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.line,
+    backgroundColor: "#FFFFFF",
+    borderRadius: 16,
+    paddingVertical: 16,
+    paddingLeft: 16,
+    paddingRight: 8,
+    borderWidth: 1,
+    borderColor: "rgba(58,46,42,0.06)",
+    shadowColor: "#243044",
+    shadowOpacity: 0.06,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 2,
   },
-  dot: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
+  thumb: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+  },
+  cardCopy: {
+    flex: 1,
+    gap: 2,
+  },
+  cardKind: {
+    color: "#C44758",
+    fontFamily: fonts.bold,
+    fontSize: 11,
+    letterSpacing: 0.2,
+  },
+  cardTitle: {
+    color: "#243044",
+    fontFamily: fonts.extrabold,
+    fontSize: 16,
+    lineHeight: 21,
+  },
+  cardSub: {
+    color: "#6B625B",
+    fontFamily: fonts.semibold,
+    fontSize: 13,
+    marginTop: 2,
+  },
+  chevron: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: "#F3EEE9",
     alignItems: "center",
     justifyContent: "center",
   },
-  dotText: {
-    color: "#fff",
-    fontSize: 14,
+  emptyCard: {
+    alignItems: "center",
+    backgroundColor: "#FFFFFF",
+    borderRadius: 20,
+    paddingVertical: 28,
+    paddingHorizontal: 22,
+    borderWidth: 1,
+    borderColor: "rgba(58,46,42,0.06)",
   },
-  title: {
-    fontWeight: "800",
-    fontSize: 18,
-    color: colors.ink,
+  emptyAvatar: {
+    width: 88,
+    height: 88,
+    borderRadius: 44,
+    marginBottom: 16,
   },
-  meta: {
-    color: colors.muted,
-    marginTop: 2,
+  emptyTitle: {
+    color: "#243044",
+    fontFamily: fonts.extrabold,
+    fontSize: 20,
+    marginBottom: 8,
+    textAlign: "center",
+  },
+  emptyBody: {
+    color: "#6B625B",
+    fontFamily: fonts.semibold,
     fontSize: 15,
+    lineHeight: 21,
+    textAlign: "center",
+    marginBottom: 18,
   },
-  chevron: {
-    color: colors.muted,
-    fontSize: 28,
-    fontWeight: "300",
+  browseBtn: {
+    backgroundColor: "#E86A5B",
+    borderRadius: 999,
+    paddingHorizontal: 22,
+    paddingVertical: 12,
+  },
+  browseText: {
+    color: "#fff",
+    fontFamily: fonts.extrabold,
+    fontSize: 15,
   },
 });

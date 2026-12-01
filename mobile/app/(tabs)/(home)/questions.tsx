@@ -1,6 +1,8 @@
 import { useCallback, useState } from "react";
 import {
   FlatList,
+  Image,
+  ImageBackground,
   Pressable,
   RefreshControl,
   StyleSheet,
@@ -9,14 +11,15 @@ import {
   View,
 } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
+import { LinearGradient } from "expo-linear-gradient";
 import { useFocusEffect, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { api } from "@/lib/api";
-import { SpeechBubbleCard } from "@/components/SpeechBubbleCard";
 import { Empty, Loading } from "@/components/ui";
 import { BrandMark } from "@/components/BrandMark";
-import { colors, fonts, spacing } from "@/constants/theme";
+import { coverBackground } from "@/constants/cover";
+import { fonts, spacing } from "@/constants/theme";
 
 type Question = {
   id: string;
@@ -24,6 +27,19 @@ type Question = {
   description: string;
   subtopics: Array<{ id: string; title: string; description?: string }>;
 };
+
+const TILE_TINTS = [
+  ["rgba(58,46,42,0.15)", "rgba(58,46,42,0.62)"],
+  ["rgba(36,48,68,0.12)", "rgba(36,48,68,0.58)"],
+  ["rgba(196,71,88,0.12)", "rgba(58,46,42,0.6)"],
+  ["rgba(47,107,99,0.12)", "rgba(36,48,68,0.58)"],
+] as const;
+
+const STAGES = [
+  { n: "1", label: "Choose" },
+  { n: "2", label: "Explore" },
+  { n: "3", label: "Try at home" },
+];
 
 export default function QuestionsScreen() {
   const router = useRouter();
@@ -35,6 +51,7 @@ export default function QuestionsScreen() {
   const gap = 12;
   const horizontal = spacing.md;
   const cardWidth = Math.floor((width - horizontal * 2 - gap) / 2);
+  const cardHeight = Math.max(168, Math.min(200, cardWidth * 1.15));
 
   const load = useCallback(async () => {
     const data = await api<Question[]>("/api/content/public/questions");
@@ -53,81 +70,149 @@ export default function QuestionsScreen() {
   if (loading) return <Loading />;
 
   return (
-    <SafeAreaView style={styles.safe} edges={["top"]}>
-      <View style={styles.topBar}>
-        <Pressable
-          onPress={() => router.back()}
-          style={styles.backBtn}
-          accessibilityRole="button"
-          accessibilityLabel="Back"
-        >
-          <Ionicons name="chevron-back" size={20} color="#3A2E2A" />
-        </Pressable>
-        <BrandMark size={28} />
-        <Text style={styles.topTitle}>Parent questions</Text>
-      </View>
-
-      <FlatList
-        data={questions}
-        keyExtractor={(item) => item.id}
-        numColumns={2}
-        columnWrapperStyle={styles.row}
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.content}
-        ListHeaderComponent={
-          <Text style={styles.lead}>
-            What would you like to know? Pick a question, then choose a topic.
-          </Text>
-        }
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            tintColor={colors.accent}
-            onRefresh={async () => {
-              setRefreshing(true);
-              await load().finally(() => setRefreshing(false));
-            }}
-          />
-        }
-        ListEmptyComponent={
-          <Empty text="No published questions yet. Pull to refresh." />
-        }
-        renderItem={({ item, index }) => {
-          const theme =
-            colors.questionCards[index % colors.questionCards.length];
-          return (
-            <Animated.View
-              entering={FadeInDown.delay(index * 40).duration(280)}
-              style={{ width: cardWidth }}
-            >
-              <SpeechBubbleCard
-                title={item.title}
-                borderColor={theme.border}
-                arrowColor={theme.arrow}
-                onPress={() =>
-                  router.push({
-                    pathname: "/question/[id]",
-                    params: {
-                      id: item.id,
-                      title: item.title,
-                      description: item.description,
-                      subtopics: JSON.stringify(item.subtopics),
-                    },
-                  })
-                }
-              />
-            </Animated.View>
-          );
-        }}
+    <View style={styles.screen}>
+      <LinearGradient
+        colors={["#F8D7C8", "#F4EFEA", "#E8F3F6"]}
+        locations={[0, 0.45, 1]}
+        style={StyleSheet.absoluteFill}
       />
-    </SafeAreaView>
+      <SafeAreaView style={styles.flex} edges={["top"]}>
+        <View style={styles.topBar}>
+          <Pressable
+            onPress={() => router.back()}
+            style={styles.backBtn}
+            accessibilityRole="button"
+            accessibilityLabel="Back"
+          >
+            <Ionicons name="chevron-back" size={20} color="#3A2E2A" />
+          </Pressable>
+          <BrandMark size={26} />
+          <Text style={styles.topTitle}>Parent questions</Text>
+        </View>
+
+        <FlatList
+          data={questions}
+          keyExtractor={(item) => item.id}
+          numColumns={2}
+          columnWrapperStyle={styles.row}
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={styles.content}
+          ListHeaderComponent={
+            <Text style={styles.lead}>
+              Real parent questions — each opens into clear sub topics — ages,
+              strategies, and next steps.
+            </Text>
+          }
+          ListFooterComponent={<StageStrip />}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              tintColor="#F2785C"
+              onRefresh={async () => {
+                setRefreshing(true);
+                await load().finally(() => setRefreshing(false));
+              }}
+            />
+          }
+          ListEmptyComponent={
+            <Empty text="No published questions yet. Pull to refresh." />
+          }
+          renderItem={({ item, index }) => {
+            const tint = TILE_TINTS[index % TILE_TINTS.length];
+            const count = item.subtopics?.length || 0;
+            return (
+              <Animated.View
+                entering={FadeInDown.delay(Math.min(index, 8) * 40).duration(280)}
+                style={{ width: cardWidth }}
+              >
+                <Pressable
+                  onPress={() =>
+                    router.push({
+                      pathname: "/question/[id]",
+                      params: {
+                        id: item.id,
+                        title: item.title,
+                        description: item.description,
+                        subtopics: JSON.stringify(item.subtopics),
+                      },
+                    })
+                  }
+                  style={({ pressed }) => [
+                    styles.tile,
+                    { height: cardHeight, opacity: pressed ? 0.94 : 1 },
+                  ]}
+                  accessibilityRole="button"
+                  accessibilityLabel={item.title}
+                >
+                  <ImageBackground
+                    source={coverBackground}
+                    style={styles.tileBg}
+                    imageStyle={styles.tileImg}
+                    resizeMode="cover"
+                  >
+                    <LinearGradient colors={[...tint]} style={styles.tileScrim}>
+                      <Text style={styles.tileTitle} numberOfLines={4}>
+                        {item.title}
+                      </Text>
+                      <View style={styles.tileFooter}>
+                        <View style={styles.topicPill}>
+                          <Text style={styles.topicPillText}>
+                            {count} {count === 1 ? "topic" : "topics"}
+                          </Text>
+                        </View>
+                        <View style={styles.tileArrow}>
+                          <Ionicons name="arrow-forward" size={16} color="#fff" />
+                        </View>
+                      </View>
+                    </LinearGradient>
+                  </ImageBackground>
+                </Pressable>
+              </Animated.View>
+            );
+          }}
+        />
+      </SafeAreaView>
+    </View>
+  );
+}
+
+function StageStrip() {
+  return (
+    <View style={styles.stageCard}>
+      <View style={styles.stageAvatars}>
+        {[0, 1, 2, 3].map((i) => (
+          <Image
+            key={i}
+            source={coverBackground}
+            style={[styles.stageAvatar, { left: i * 18, zIndex: 4 - i }]}
+          />
+        ))}
+      </View>
+      <Text style={styles.stageKicker}>Made for every stage</Text>
+      <Text style={styles.stageSub}>From new-born sounds to teenage talk</Text>
+      <Text style={styles.stageHint}>
+        Pick a question above — we’ll guide you with topics that fit your child.
+      </Text>
+      <View style={styles.stageSteps}>
+        {STAGES.map((s) => (
+          <View key={s.n} style={styles.stageStep}>
+            <Text style={styles.stageStepText}>
+              {s.n} · {s.label}
+            </Text>
+          </View>
+        ))}
+      </View>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: {
+  screen: {
     flex: 1,
     backgroundColor: "#FFF8F4",
+  },
+  flex: {
+    flex: 1,
   },
   topBar: {
     flexDirection: "row",
@@ -143,6 +228,8 @@ const styles = StyleSheet.create({
     backgroundColor: "#fff",
     alignItems: "center",
     justifyContent: "center",
+    borderWidth: 1,
+    borderColor: "rgba(58,46,42,0.08)",
   },
   topTitle: {
     flex: 1,
@@ -151,7 +238,7 @@ const styles = StyleSheet.create({
     fontSize: 18,
   },
   lead: {
-    color: "#6E7786",
+    color: "#6B625B",
     fontFamily: fonts.semibold,
     fontSize: 15,
     lineHeight: 21,
@@ -160,10 +247,117 @@ const styles = StyleSheet.create({
   content: {
     flexGrow: 1,
     paddingHorizontal: spacing.md,
-    paddingBottom: 100,
+    paddingBottom: 110,
   },
   row: {
     gap: 12,
-    marginBottom: 2,
+    marginBottom: 12,
+  },
+  tile: {
+    borderRadius: 20,
+    overflow: "hidden",
+    backgroundColor: "#E8D5C8",
+  },
+  tileBg: {
+    flex: 1,
+  },
+  tileImg: {
+    borderRadius: 20,
+  },
+  tileScrim: {
+    flex: 1,
+    padding: 14,
+    justifyContent: "space-between",
+  },
+  tileTitle: {
+    color: "#fff",
+    fontFamily: fonts.extrabold,
+    fontSize: 15,
+    lineHeight: 20,
+    letterSpacing: -0.2,
+  },
+  tileFooter: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
+  },
+  topicPill: {
+    backgroundColor: "rgba(36,48,68,0.55)",
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  topicPillText: {
+    color: "#fff",
+    fontFamily: fonts.bold,
+    fontSize: 11,
+  },
+  tileArrow: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: "#243044",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  stageCard: {
+    marginTop: 8,
+    backgroundColor: "#F6E3D6",
+    borderRadius: 16,
+    padding: 16,
+  },
+  stageAvatars: {
+    height: 36,
+    marginBottom: 12,
+    position: "relative",
+  },
+  stageAvatar: {
+    position: "absolute",
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    borderWidth: 2,
+    borderColor: "#fff",
+  },
+  stageKicker: {
+    color: "#C44758",
+    fontFamily: fonts.bold,
+    fontSize: 11,
+    letterSpacing: 0.66,
+    textTransform: "uppercase",
+    marginBottom: 6,
+  },
+  stageSub: {
+    color: "#3A2E2A",
+    fontFamily: fonts.extrabold,
+    fontSize: 16,
+    marginBottom: 6,
+  },
+  stageHint: {
+    color: "#6B625B",
+    fontFamily: fonts.semibold,
+    fontSize: 13,
+    lineHeight: 18,
+    marginBottom: 14,
+  },
+  stageSteps: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+  },
+  stageStep: {
+    borderWidth: 1.5,
+    borderColor: "rgba(196,71,88,0.35)",
+    borderStyle: "dashed",
+    backgroundColor: "#fff",
+    borderRadius: 999,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  stageStepText: {
+    color: "#3A2E2A",
+    fontFamily: fonts.bold,
+    fontSize: 12,
   },
 });

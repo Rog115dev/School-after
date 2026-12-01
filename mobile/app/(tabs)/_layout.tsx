@@ -5,13 +5,34 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useSession } from "@/context/SessionContext";
 import { Loading } from "@/components/ui";
 
+/** Figma active tab chip */
+const ACTIVE = "#F0A07A";
+const BAR = "#243044";
+
+function TabIcon({
+  focused,
+  name,
+  nameOutline,
+}: {
+  focused: boolean;
+  name: keyof typeof Ionicons.glyphMap;
+  nameOutline: keyof typeof Ionicons.glyphMap;
+}) {
+  return (
+    <View style={[styles.iconWrap, focused && styles.iconActive]}>
+      <Ionicons name={focused ? name : nameOutline} size={22} color="#fff" />
+    </View>
+  );
+}
+
 export default function TabsLayout() {
   const { session, loading } = useSession();
   const insets = useSafeAreaInsets();
   if (loading) return <Loading />;
   if (!session) return <Redirect href="/" />;
 
-  const bottomPad = Math.max(insets.bottom, 12);
+  // Figma: floating pill with ~12–16px above home indicator
+  const bottomPad = Math.max(insets.bottom, 14);
 
   return (
     <Tabs
@@ -19,13 +40,12 @@ export default function TabsLayout() {
         headerShown: false,
         tabBarShowLabel: false,
         tabBarActiveTintColor: "#FFFFFF",
-        tabBarInactiveTintColor: "rgba(255,255,255,0.78)",
+        tabBarInactiveTintColor: "rgba(255,255,255,0.85)",
         tabBarStyle: [
           styles.tabBar,
           {
             bottom: bottomPad,
-            // Solid fill works on Android Expo Go; transparent + tabBarBackground often fails there.
-            backgroundColor: "#1F2A3D",
+            backgroundColor: BAR,
           },
         ],
         tabBarItemStyle: styles.tabItem,
@@ -36,13 +56,7 @@ export default function TabsLayout() {
         options={{
           title: "Home",
           tabBarIcon: ({ focused }) => (
-            <View style={[styles.iconWrap, focused && styles.iconActive]}>
-              <Ionicons
-                name={focused ? "home" : "home-outline"}
-                size={20}
-                color="#fff"
-              />
-            </View>
+            <TabIcon focused={focused} name="home" nameOutline="home-outline" />
           ),
         }}
         listeners={({ navigation }) => ({
@@ -57,13 +71,7 @@ export default function TabsLayout() {
         options={{
           title: "Favourites",
           tabBarIcon: ({ focused }) => (
-            <View style={[styles.iconWrap, focused && styles.iconActive]}>
-              <Ionicons
-                name={focused ? "star" : "star-outline"}
-                size={20}
-                color="#fff"
-              />
-            </View>
+            <TabIcon focused={focused} name="star" nameOutline="star-outline" />
           ),
         }}
       />
@@ -72,13 +80,7 @@ export default function TabsLayout() {
         options={{
           title: "Top tips",
           tabBarIcon: ({ focused }) => (
-            <View style={[styles.iconWrap, focused && styles.iconActive]}>
-              <Ionicons
-                name={focused ? "book" : "book-outline"}
-                size={20}
-                color="#fff"
-              />
-            </View>
+            <TabIcon focused={focused} name="book" nameOutline="book-outline" />
           ),
         }}
       />
@@ -87,13 +89,7 @@ export default function TabsLayout() {
         options={{
           title: "Notes",
           tabBarIcon: ({ focused }) => (
-            <View style={[styles.iconWrap, focused && styles.iconActive]}>
-              <Ionicons
-                name={focused ? "create" : "create-outline"}
-                size={20}
-                color="#fff"
-              />
-            </View>
+            <TabIcon focused={focused} name="create" nameOutline="create-outline" />
           ),
         }}
       />
@@ -118,23 +114,30 @@ export default function TabsLayout() {
 const styles = StyleSheet.create({
   tabBar: {
     position: "absolute",
-    left: 22,
-    right: 22,
+    // ~344 content width on 390 artboard → ~23px side inset
+    left: 23,
+    right: 23,
+    // Figma: 8px padding around 42px chips → 58px tall
     height: 58,
     borderRadius: 29,
     borderTopWidth: 0,
     borderTopColor: "transparent",
-    overflow: "hidden",
-    elevation: Platform.OS === "android" ? 14 : 0,
-    paddingHorizontal: 8,
+    // allow active peach glow to show outside the chip
+    overflow: "visible",
+    elevation: 0,
+    paddingHorizontal: 20,
     paddingTop: 0,
     paddingBottom: 0,
+    marginHorizontal: 18,
     ...Platform.select({
       ios: {
         shadowColor: "#1B2430",
-        shadowOpacity: 0.28,
-        shadowRadius: 18,
-        shadowOffset: { width: 0, height: 10 },
+        shadowOpacity: 0.3,
+        shadowRadius: 16,
+        shadowOffset: { width: 0, height: 8 },
+      },
+      android: {
+        elevation: 10,
       },
       default: {},
     }),
@@ -151,6 +154,12 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   iconActive: {
-    backgroundColor: "#F2785C",
+    backgroundColor: ACTIVE,
+    // Figma: drop shadow 0 / 6 / 14 @ #F0A07A 45%
+    shadowColor: ACTIVE,
+    shadowOpacity: 0.45,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 6,
   },
 });

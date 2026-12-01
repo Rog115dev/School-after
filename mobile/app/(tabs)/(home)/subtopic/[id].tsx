@@ -1,7 +1,17 @@
 import { useCallback, useState } from "react";
-import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import {
+  Linking,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+import Animated, { FadeInDown } from "react-native-reanimated";
+import { LinearGradient } from "expo-linear-gradient";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { api, trackEvent } from "@/lib/api";
 import { useSession } from "@/context/SessionContext";
 import {
@@ -9,11 +19,10 @@ import {
   saveFavourites,
   type Favourite,
 } from "@/lib/storage";
-import { AppChrome, LeafTile, PillBanner } from "@/components/AppChrome";
 import { Loading } from "@/components/ui";
 import { ResourceModal } from "@/components/ResourceModal";
 import { Toast } from "@/components/Toast";
-import { colors, spacing } from "@/constants/theme";
+import { fonts, spacing } from "@/constants/theme";
 
 type SubtopicDetail = {
   id: string;
@@ -69,6 +78,9 @@ export default function SubtopicScreen() {
   const explanation = subtopic.explanationVideos;
   const challenge = subtopic.parentChallenges;
   const mythSet = subtopic.mythFactSets[0];
+  const blurb =
+    subtopic.description?.trim() ||
+    "Little steps that build connection and confidence.";
 
   async function toggleFavourite() {
     const next = saved
@@ -103,100 +115,180 @@ export default function SubtopicScreen() {
   }
 
   return (
-    <AppChrome
-      showBack
-      contentStyle={{ paddingTop: spacing.md }}
-      starred={saved}
-      onToggleStar={toggleFavourite}
-    >
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.page}
-      >
-        <PillBanner label={subtopic.title} />
-
-        <View style={styles.tiles}>
-          <LeafTile
-            delay={40}
-            height={TILE_H}
-            color="#7EB6E8"
-            label="Intro video"
-            icon={<Ionicons name="play-circle" size={42} color="#fff" />}
-            onPress={() => openVideos("Intro video", explanation)}
-            empty={!explanation.length}
-          />
-          <LeafTile
-            delay={80}
-            height={TILE_H}
-            color="#8EABD9"
-            label="Myth vs fact"
-            icon={
-              <View style={styles.mythBadge}>
-                <Text style={styles.mythBadgeText}>
-                  MYTHS{"\n"}VS{"\n"}FACTS
-                </Text>
-              </View>
+    <View style={styles.screen}>
+      <LinearGradient
+        colors={["#F8D7C8", "#F4EFEA", "#E8F3F6"]}
+        locations={[0, 0.4, 1]}
+        style={StyleSheet.absoluteFill}
+      />
+      <SafeAreaView style={styles.flex} edges={["top"]}>
+        <View style={styles.topBar}>
+          <Pressable
+            onPress={() => router.back()}
+            style={styles.backBtn}
+            accessibilityRole="button"
+            accessibilityLabel="Back"
+          >
+            <Ionicons name="chevron-back" size={20} color="#3A2E2A" />
+          </Pressable>
+          <Pressable
+            onPress={toggleFavourite}
+            style={styles.starBtn}
+            accessibilityRole="button"
+            accessibilityLabel={
+              saved ? "Remove from favourites" : "Save to favourites"
             }
-            onPress={() => {
-              if (mythSet) {
-                router.push(`/myth/${mythSet.id}?subtopicId=${subtopic.id}`);
-              }
-            }}
-            empty={!mythSet}
-          />
-          <LeafTile
-            delay={120}
-            height={TILE_H}
-            color="#8FC9A8"
-            label="Try this at home"
-            icon={<Ionicons name="home" size={34} color="#fff" />}
-            onPress={() => openVideos("Try this at home", challenge)}
-            empty={!challenge.length}
-          />
+          >
+            <Ionicons
+              name={saved ? "star" : "star-outline"}
+              size={18}
+              color={saved ? "#F0A07A" : "#3A2E2A"}
+            />
+          </Pressable>
         </View>
 
-        <Pressable
-          disabled={!subtopic.pdfs.length}
-          onPress={() => {
-            const pdf = subtopic.pdfs[0];
-            if (pdf) Linking.openURL(pdf.url);
-          }}
-          style={({ pressed }) => [
-            styles.action,
-            !subtopic.pdfs.length && styles.actionOff,
-            pressed && subtopic.pdfs.length ? { opacity: 0.9 } : null,
-          ]}
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={styles.page}
         >
-          <Ionicons name="download-outline" size={22} color="#fff" />
-          <Text style={styles.actionText}>Download</Text>
-        </Pressable>
-        <Pressable
-          disabled={!subtopic.links.length}
-          onPress={() => {
-            const link = subtopic.links[0];
-            if (link) Linking.openURL(link.url);
-          }}
-          style={({ pressed }) => [
-            styles.action,
-            styles.actionLink,
-            !subtopic.links.length && styles.actionOff,
-            pressed && subtopic.links.length ? { opacity: 0.9 } : null,
-          ]}
-        >
-          <Ionicons name="link-outline" size={22} color={colors.headerInk} />
-          <Text style={[styles.actionText, { color: colors.headerInk }]}>Link</Text>
-        </Pressable>
+          <Animated.View entering={FadeInDown.duration(280)}>
+            <LinearGradient
+              colors={["#4FA3A0", "#3D8B88", "#2F6B63"]}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={styles.focusCard}
+            >
+              <View style={styles.focusChip}>
+                <Ionicons name="heart" size={12} color="#2F6B63" />
+                <Text style={styles.focusChipText}>Focus</Text>
+              </View>
+              <Text style={styles.focusTitle}>{subtopic.title}</Text>
+              <Text style={styles.focusSub}>{blurb}</Text>
+            </LinearGradient>
+          </Animated.View>
 
-        <Pressable
-          onPress={() => router.push("/(tabs)/tips")}
-          style={({ pressed }) => [styles.prompt, pressed && { opacity: 0.9 }]}
-        >
-          <Text style={styles.promptText}>
-            Go to the Top tips section now to find out when you can use these strategies
-          </Text>
-          <Ionicons name="arrow-forward" size={20} color={colors.headerInk} />
-        </Pressable>
-      </ScrollView>
+          <View style={styles.grid}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Intro video"
+              disabled={!explanation.length}
+              onPress={() => openVideos("Intro video", explanation)}
+              style={({ pressed }) => [
+                styles.gridCard,
+                !explanation.length && styles.disabled,
+                pressed && explanation.length ? { opacity: 0.94 } : null,
+              ]}
+            >
+              <View style={[styles.gridIcon, { backgroundColor: "#DCEAF5" }]}>
+                <Ionicons name="film-outline" size={22} color="#3A6F9B" />
+              </View>
+              <Text style={styles.gridTitle}>Intro video</Text>
+              <Text style={styles.gridMeta}>Watch together</Text>
+            </Pressable>
+
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Myth vs Fact"
+              disabled={!mythSet}
+              onPress={() => {
+                if (mythSet) {
+                  router.push(`/myth/${mythSet.id}?subtopicId=${subtopic.id}`);
+                }
+              }}
+              style={({ pressed }) => [
+                styles.gridCard,
+                !mythSet && styles.disabled,
+                pressed && mythSet ? { opacity: 0.94 } : null,
+              ]}
+            >
+              <View style={[styles.gridIcon, { backgroundColor: "#E8E4F6" }]}>
+                <Ionicons name="game-controller-outline" size={22} color="#6B5AA8" />
+              </View>
+              <Text style={styles.gridTitle}>Myth vs Fact</Text>
+              <Text style={styles.gridMeta}>Play together</Text>
+            </Pressable>
+          </View>
+
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Try this at home"
+            disabled={!challenge.length}
+            onPress={() => openVideos("Try this at home", challenge)}
+            style={({ pressed }) => [
+              styles.homeCard,
+              !challenge.length && styles.disabled,
+              pressed && challenge.length ? { opacity: 0.94 } : null,
+            ]}
+          >
+            <View style={styles.homeIcon}>
+              <Ionicons name="home-outline" size={20} color="#2F6B63" />
+            </View>
+            <View style={styles.homeCopy}>
+              <Text style={styles.homeTitle}>Try this at home</Text>
+              <Text style={styles.homeMeta}>
+                Everyday strategies you can use today
+              </Text>
+            </View>
+            <View style={styles.homeChevron}>
+              <Ionicons name="chevron-forward" size={16} color="#2F6B63" />
+            </View>
+          </Pressable>
+
+          <View style={styles.actions}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Download"
+              disabled={!subtopic.pdfs.length}
+              onPress={() => {
+                const pdf = subtopic.pdfs[0];
+                if (pdf) Linking.openURL(pdf.url);
+              }}
+              style={({ pressed }) => [
+                styles.actionBtn,
+                !subtopic.pdfs.length && styles.disabled,
+                pressed && subtopic.pdfs.length ? { opacity: 0.92 } : null,
+              ]}
+            >
+              <Ionicons name="download-outline" size={18} color="#243044" />
+              <Text style={styles.actionText}>Download</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Link"
+              disabled={!subtopic.links.length}
+              onPress={() => {
+                const link = subtopic.links[0];
+                if (link) Linking.openURL(link.url);
+              }}
+              style={({ pressed }) => [
+                styles.actionBtn,
+                !subtopic.links.length && styles.disabled,
+                pressed && subtopic.links.length ? { opacity: 0.92 } : null,
+              ]}
+            >
+              <Ionicons name="link-outline" size={18} color="#243044" />
+              <Text style={styles.actionText}>Link</Text>
+            </Pressable>
+          </View>
+
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.push("/(tabs)/tips")}
+            style={({ pressed }) => [
+              styles.tipsPrompt,
+              pressed && { opacity: 0.92 },
+            ]}
+          >
+            <View style={styles.tipsIcon}>
+              <Ionicons name="bulb" size={16} color="#C44758" />
+            </View>
+            <Text style={styles.tipsText}>
+              Go to <Text style={styles.tipsEm}>Top tips</Text> to see when
+              these strategies work best
+            </Text>
+          </Pressable>
+        </ScrollView>
+      </SafeAreaView>
 
       <ResourceModal
         open={modal.open}
@@ -204,77 +296,207 @@ export default function SubtopicScreen() {
         items={modal.open ? modal.items : []}
         onClose={() => setModal({ open: false })}
       />
-      <Toast
-        message={toast}
-        visible={!!toast}
-        onHide={() => setToast("")}
-      />
-    </AppChrome>
+      <Toast message={toast} visible={!!toast} onHide={() => setToast("")} />
+    </View>
   );
 }
 
-const TILE_H = 112;
-
 const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: "#FFF8F4",
+  },
+  flex: {
+    flex: 1,
+  },
+  topBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: spacing.md,
+    paddingBottom: 8,
+  },
+  backBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: "#fff",
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+    borderColor: "rgba(58,46,42,0.08)",
+  },
+  starBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: "#fff",
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+    borderColor: "rgba(58,46,42,0.08)",
+  },
   page: {
-    flexGrow: 1,
-    paddingBottom: spacing.lg,
+    paddingHorizontal: spacing.md,
+    paddingBottom: 110,
     gap: 12,
   },
-  tiles: {
+  focusCard: {
+    borderRadius: 22,
+    padding: 18,
+    minHeight: 140,
+    justifyContent: "flex-end",
+  },
+  focusChip: {
+    alignSelf: "flex-start",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: "rgba(255,255,255,0.92)",
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    marginBottom: 12,
+  },
+  focusChipText: {
+    color: "#2F6B63",
+    fontFamily: fonts.bold,
+    fontSize: 12,
+  },
+  focusTitle: {
+    color: "#fff",
+    fontFamily: fonts.extrabold,
+    fontSize: 24,
+    lineHeight: 30,
+    marginBottom: 6,
+  },
+  focusSub: {
+    color: "rgba(255,255,255,0.88)",
+    fontFamily: fonts.semibold,
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  grid: {
+    flexDirection: "row",
     gap: 12,
   },
-  action: {
+  gridCard: {
+    flex: 1,
+    backgroundColor: "#FFFFFF",
+    borderRadius: 18,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: "rgba(58,46,42,0.06)",
+    minHeight: 128,
+  },
+  gridIcon: {
+    width: 42,
+    height: 42,
+    borderRadius: 14,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 12,
+  },
+  gridTitle: {
+    color: "#243044",
+    fontFamily: fonts.extrabold,
+    fontSize: 16,
+    marginBottom: 4,
+  },
+  gridMeta: {
+    color: "#6B625B",
+    fontFamily: fonts.semibold,
+    fontSize: 13,
+  },
+  homeCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    backgroundColor: "#D7EEE8",
+    borderRadius: 18,
+    paddingVertical: 14,
+    paddingHorizontal: 14,
+  },
+  homeIcon: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    backgroundColor: "#fff",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  homeCopy: {
+    flex: 1,
+  },
+  homeTitle: {
+    color: "#243044",
+    fontFamily: fonts.extrabold,
+    fontSize: 16,
+  },
+  homeMeta: {
+    color: "#4A6B64",
+    fontFamily: fonts.semibold,
+    fontSize: 13,
+    marginTop: 2,
+  },
+  homeChevron: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: "rgba(255,255,255,0.75)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  actions: {
+    flexDirection: "row",
+    gap: 12,
+  },
+  actionBtn: {
+    flex: 1,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 8,
-    height: 52,
+    backgroundColor: "#FFFFFF",
     borderRadius: 16,
-    backgroundColor: colors.banner,
-  },
-  actionLink: {
-    backgroundColor: "#E7F2FB",
-  },
-  actionOff: {
-    opacity: 0.4,
+    paddingVertical: 14,
+    borderWidth: 1,
+    borderColor: "rgba(58,46,42,0.08)",
   },
   actionText: {
-    color: "#fff",
-    fontSize: 18,
-    fontWeight: "800",
+    color: "#243044",
+    fontFamily: fonts.extrabold,
+    fontSize: 15,
   },
-  prompt: {
+  tipsPrompt: {
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
-    minHeight: 72,
-    backgroundColor: "#FFF6E8",
+    backgroundColor: "#F6E3D6",
     borderRadius: 16,
-    paddingVertical: 14,
-    paddingHorizontal: 14,
+    paddingVertical: 12,
+    paddingHorizontal: 12,
   },
-  promptText: {
-    flex: 1,
-    color: colors.headerInk,
-    fontSize: 16,
-    lineHeight: 22,
-    fontWeight: "800",
-  },
-  mythBadge: {
-    width: 58,
-    height: 58,
-    borderRadius: 29,
-    backgroundColor: "rgba(255,255,255,0.92)",
+  tipsIcon: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: "#fff",
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: 2,
   },
-  mythBadgeText: {
-    color: colors.ink,
-    fontSize: 11,
-    fontWeight: "900",
-    textAlign: "center",
-    lineHeight: 11,
+  tipsText: {
+    flex: 1,
+    color: "#3A2E2A",
+    fontFamily: fonts.semibold,
+    fontSize: 13,
+    lineHeight: 18,
+  },
+  tipsEm: {
+    fontFamily: fonts.extrabold,
+    color: "#C44758",
+  },
+  disabled: {
+    opacity: 0.42,
   },
 });

@@ -1,6 +1,7 @@
 import { useCallback, useState } from "react";
 import {
   Alert,
+  Image,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -10,24 +11,30 @@ import {
   TextInput,
   View,
 } from "react-native";
+import Animated, { FadeInDown } from "react-native-reanimated";
+import { LinearGradient } from "expo-linear-gradient";
 import { useFocusEffect } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { getNotes, saveNotes, type Note } from "@/lib/storage";
-import { AppChrome, PillBanner } from "@/components/AppChrome";
-import { Button, Empty } from "@/components/ui";
 import { Toast } from "@/components/Toast";
-import { colors, fonts, spacing } from "@/constants/theme";
+import { coverBackground } from "@/constants/cover";
+import { fonts, spacing } from "@/constants/theme";
 
-type Panel = "write" | "saved";
+type Panel = "home" | "write" | "read";
 
 function formatWhen(iso: string) {
   const date = new Date(iso);
-  const time = date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  const time = date.toLocaleTimeString([], {
+    hour: "numeric",
+    minute: "2-digit",
+  });
   const today = new Date();
   if (date.toDateString() === today.toDateString()) return `Today, ${time}`;
   const yesterday = new Date(today);
   yesterday.setDate(today.getDate() - 1);
-  if (date.toDateString() === yesterday.toDateString()) return `Yesterday, ${time}`;
+  if (date.toDateString() === yesterday.toDateString())
+    return `Yesterday, ${time}`;
   const day = date.toLocaleDateString([], { day: "numeric", month: "short" });
   return `${day}, ${time}`;
 }
@@ -36,7 +43,7 @@ export default function NotesScreen() {
   const [notes, setNotes] = useState<Note[]>([]);
   const [draft, setDraft] = useState("");
   const [toast, setToast] = useState("");
-  const [panel, setPanel] = useState<Panel>("write");
+  const [panel, setPanel] = useState<Panel>("home");
   const [openId, setOpenId] = useState<string | null>(null);
 
   useFocusEffect(
@@ -65,7 +72,7 @@ export default function NotesScreen() {
     await saveNotes(next);
     setDraft("");
     setOpenId(null);
-    setPanel("saved");
+    setPanel("home");
     setToast("Note saved on this phone");
   }
 
@@ -85,185 +92,412 @@ export default function NotesScreen() {
     setNotes(next);
     await saveNotes(next);
     setOpenId(null);
+    setPanel("home");
     setToast("Note deleted");
   }
 
-  function showSaved() {
-    setOpenId(null);
-    setPanel("saved");
-  }
-
   return (
-    <AppChrome contentStyle={{ paddingTop: spacing.md, paddingBottom: 0 }}>
-      <PillBanner label="Notes" />
-      <View style={styles.switch}>
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => setPanel("write")}
-          style={[styles.switchItem, panel === "write" && styles.switchOn]}
-        >
-          <Text style={[styles.switchText, panel === "write" && styles.switchTextOn]}>
-            Write
-          </Text>
-        </Pressable>
-        <Pressable
-          accessibilityRole="button"
-          onPress={showSaved}
-          style={[styles.switchItem, panel === "saved" && styles.switchOn]}
-        >
-          <Text style={[styles.switchText, panel === "saved" && styles.switchTextOn]}>
-            Saved{notes.length ? ` ${notes.length}` : ""}
-          </Text>
-        </Pressable>
-      </View>
-
-      {panel === "write" ? (
-        <KeyboardAvoidingView
-          style={styles.fill}
-          behavior={Platform.OS === "ios" ? "padding" : undefined}
-        >
+    <View style={styles.screen}>
+      <LinearGradient
+        colors={["#F8D7C8", "#F4EFEA", "#E8F3F6"]}
+        locations={[0, 0.45, 1]}
+        style={StyleSheet.absoluteFill}
+      />
+      <SafeAreaView style={styles.flex} edges={["top"]}>
+        {panel === "write" ? (
+          <KeyboardAvoidingView
+            style={styles.flex}
+            behavior={Platform.OS === "ios" ? "padding" : undefined}
+          >
+            <View style={styles.topBar}>
+              <Pressable
+                onPress={() => setPanel("home")}
+                style={styles.backBtn}
+                accessibilityRole="button"
+                accessibilityLabel="Back"
+              >
+                <Ionicons name="chevron-back" size={20} color="#3A2E2A" />
+              </Pressable>
+              <Text style={styles.topTitle}>Write a note</Text>
+            </View>
+            <ScrollView
+              style={styles.flex}
+              contentContainerStyle={styles.writeContent}
+              keyboardShouldPersistTaps="handled"
+              showsVerticalScrollIndicator={false}
+            >
+              <View style={styles.notebook}>
+                <Text style={styles.prompt}>
+                  Write down any questions you may have here, then think about
+                  who to speak to.
+                </Text>
+                <View style={styles.paper}>
+                  {Array.from({ length: 7 }).map((_, i) => (
+                    <View key={i} style={styles.line} />
+                  ))}
+                  <TextInput
+                    value={draft}
+                    onChangeText={setDraft}
+                    placeholder="Start writing…"
+                    placeholderTextColor="#9A918A"
+                    multiline
+                    style={styles.input}
+                    textAlignVertical="top"
+                  />
+                </View>
+              </View>
+              <Pressable
+                accessibilityRole="button"
+                onPress={addNote}
+                style={({ pressed }) => [
+                  styles.saveBtn,
+                  pressed && { opacity: 0.92 },
+                ]}
+              >
+                <Text style={styles.saveText}>Save note</Text>
+              </Pressable>
+            </ScrollView>
+          </KeyboardAvoidingView>
+        ) : panel === "read" && openNote ? (
+          <View style={styles.flex}>
+            <View style={styles.topBar}>
+              <Pressable
+                onPress={() => {
+                  setOpenId(null);
+                  setPanel("home");
+                }}
+                style={styles.backBtn}
+                accessibilityRole="button"
+                accessibilityLabel="Back to notes"
+              >
+                <Ionicons name="chevron-back" size={20} color="#3A2E2A" />
+              </Pressable>
+              <Text style={styles.topTitle}>Saved note</Text>
+            </View>
+            <ScrollView
+              style={styles.flex}
+              contentContainerStyle={styles.readContent}
+              showsVerticalScrollIndicator={false}
+            >
+              <Text style={styles.when}>{formatWhen(openNote.updatedAt)}</Text>
+              <View style={styles.readCard}>
+                <Text style={styles.readBody}>{openNote.body}</Text>
+              </View>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => confirmDelete(openNote.id)}
+                style={({ pressed }) => [
+                  styles.deleteBtn,
+                  pressed && { opacity: 0.9 },
+                ]}
+              >
+                <Ionicons name="trash-outline" size={18} color="#C44758" />
+                <Text style={styles.deleteText}>Delete note</Text>
+              </Pressable>
+            </ScrollView>
+          </View>
+        ) : (
           <ScrollView
-            style={styles.fill}
-            contentContainerStyle={styles.writeContent}
-            keyboardShouldPersistTaps="handled"
+            style={styles.flex}
+            contentContainerStyle={styles.content}
             showsVerticalScrollIndicator={false}
           >
-            <View style={styles.notebook}>
-              <Text style={styles.prompt}>
-                Write down any questions you may have here, then think about who to
-                speak to.
-              </Text>
-              <View style={styles.paper}>
-                {Array.from({ length: 7 }).map((_, i) => (
-                  <View key={i} style={styles.line} />
-                ))}
-                <TextInput
-                  value={draft}
-                  onChangeText={setDraft}
-                  placeholder="Start writing…"
-                  placeholderTextColor={colors.muted}
-                  multiline
-                  style={styles.input}
-                  textAlignVertical="top"
-                />
+            <View style={styles.header}>
+              <View style={styles.headerRow}>
+                <Image source={coverBackground} style={styles.avatar} />
+                <View style={styles.headerCopy}>
+                  <Text style={styles.kicker}>Your space</Text>
+                  <Text style={styles.title}>Notes</Text>
+                  <Text style={styles.subtitle}>Capture what matters</Text>
+                </View>
               </View>
             </View>
-            <View style={styles.saveWrap}>
-              <Button label="Save note" onPress={addNote} />
-            </View>
-          </ScrollView>
-        </KeyboardAvoidingView>
-      ) : openNote ? (
-        <ScrollView
-          style={styles.fill}
-          contentContainerStyle={styles.readContent}
-          showsVerticalScrollIndicator={false}
-        >
-          <Pressable
-            onPress={() => setOpenId(null)}
-            style={styles.back}
-            accessibilityRole="button"
-            accessibilityLabel="Back to saved notes"
-          >
-            <Ionicons name="chevron-back" size={18} color={colors.headerInk} />
-            <Text style={styles.backText}>All saved notes</Text>
-          </Pressable>
-          <Text style={styles.when}>{formatWhen(openNote.updatedAt)}</Text>
-          <View style={styles.readCard}>
-            <Text style={styles.readBody}>{openNote.body}</Text>
-          </View>
-          <Button
-            label="Delete note"
-            variant="danger"
-            onPress={() => confirmDelete(openNote.id)}
-          />
-        </ScrollView>
-      ) : (
-        <ScrollView
-          style={styles.fill}
-          contentContainerStyle={styles.listContent}
-          showsVerticalScrollIndicator={false}
-        >
-          {!notes.length ? (
-            <Empty text="Saved notes will appear here after you write one." />
-          ) : (
-            notes.map((item, index) => {
-              const accent = colors.questionCards[index % colors.questionCards.length].border;
-              return (
-                <Pressable
-                  key={item.id}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Open note from ${formatWhen(item.updatedAt)}`}
-                  onPress={() => setOpenId(item.id)}
-                  style={({ pressed }) => [
-                    styles.card,
-                    { borderColor: accent, opacity: pressed ? 0.92 : 1 },
-                  ]}
-                >
-                  <View style={styles.cardCopy}>
-                    <Text style={[styles.when, { color: accent }]}>
-                      {formatWhen(item.updatedAt)}
-                    </Text>
-                    <Text style={styles.preview} numberOfLines={2}>
-                      {item.body}
-                    </Text>
-                  </View>
-                  <Ionicons name="chevron-forward" size={18} color={accent} />
-                </Pressable>
-              );
-            })
-          )}
-        </ScrollView>
-      )}
 
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Write a note"
+              onPress={() => {
+                setDraft("");
+                setPanel("write");
+              }}
+              style={({ pressed }) => [
+                styles.writeBtn,
+                pressed && { opacity: 0.94 },
+              ]}
+            >
+              <View style={styles.writeIcon}>
+                <Ionicons name="create-outline" size={18} color="#C44758" />
+              </View>
+              <Text style={styles.writeLabel}>Write</Text>
+              <Ionicons name="chevron-forward" size={16} color="#6B625B" />
+            </Pressable>
+
+            {!notes.length ? (
+              <View style={styles.emptyCard}>
+                <Image source={coverBackground} style={styles.emptyAvatar} />
+                <Text style={styles.emptyTitle}>No notes yet</Text>
+                <Text style={styles.emptyBody}>
+                  Jot down questions, things you notice, and who to speak to.
+                </Text>
+              </View>
+            ) : (
+              <View style={styles.list}>
+                <Text style={styles.count}>
+                  {notes.length === 1
+                    ? "1 saved note"
+                    : `${notes.length} saved notes`}
+                </Text>
+                {notes.map((item, index) => (
+                  <Animated.View
+                    key={item.id}
+                    entering={FadeInDown.delay(Math.min(index, 8) * 40).duration(
+                      280
+                    )}
+                  >
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`Open note from ${formatWhen(item.updatedAt)}`}
+                      onPress={() => {
+                        setOpenId(item.id);
+                        setPanel("read");
+                      }}
+                      style={({ pressed }) => [
+                        styles.card,
+                        pressed && { opacity: 0.94 },
+                      ]}
+                    >
+                      <View style={styles.cardIcon}>
+                        <Ionicons
+                          name="document-text-outline"
+                          size={18}
+                          color="#C44758"
+                        />
+                      </View>
+                      <View style={styles.cardCopy}>
+                        <Text style={styles.cardKind}>
+                          {formatWhen(item.updatedAt)}
+                        </Text>
+                        <Text style={styles.cardTitle} numberOfLines={2}>
+                          {item.body}
+                        </Text>
+                      </View>
+                      <View style={styles.chevron}>
+                        <Ionicons
+                          name="chevron-forward"
+                          size={16}
+                          color="#6B625B"
+                        />
+                      </View>
+                    </Pressable>
+                  </Animated.View>
+                ))}
+              </View>
+            )}
+          </ScrollView>
+        )}
+      </SafeAreaView>
       <Toast message={toast} visible={!!toast} onHide={() => setToast("")} />
-    </AppChrome>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  fill: {
+  screen: {
+    flex: 1,
+    backgroundColor: "#FFF8F4",
+  },
+  flex: {
     flex: 1,
   },
-  switch: {
+  content: {
+    flexGrow: 1,
+    paddingHorizontal: spacing.md,
+    paddingBottom: 110,
+    gap: 14,
+  },
+  header: {
+    paddingTop: 4,
+  },
+  headerRow: {
     flexDirection: "row",
-    backgroundColor: colors.skyDeep,
-    borderRadius: 999,
-    padding: 4,
-    marginBottom: spacing.md,
-  },
-  switchItem: {
-    flex: 1,
-    borderRadius: 999,
-    paddingVertical: 8,
     alignItems: "center",
+    gap: 14,
   },
-  switchOn: {
+  avatar: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    borderWidth: 2,
+    borderColor: "#fff",
+  },
+  headerCopy: {
+    flex: 1,
+  },
+  kicker: {
+    color: "#C44758",
+    fontFamily: fonts.semibold,
+    fontSize: 13,
+    fontStyle: "italic",
+    marginBottom: 2,
+  },
+  title: {
+    color: "#243044",
+    fontFamily: fonts.extrabold,
+    fontSize: 34,
+    letterSpacing: -0.6,
+    lineHeight: 38,
+  },
+  subtitle: {
+    color: "#6B625B",
+    fontFamily: fonts.semibold,
+    fontSize: 15,
+    marginTop: 2,
+  },
+  writeBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
     backgroundColor: "#FFFFFF",
+    borderRadius: 16,
+    paddingVertical: 14,
+    paddingHorizontal: 14,
+    borderWidth: 1,
+    borderColor: "rgba(58,46,42,0.08)",
   },
-  switchText: {
-    color: colors.muted,
+  writeIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: "#FCE8E4",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  writeLabel: {
+    flex: 1,
+    color: "#243044",
+    fontFamily: fonts.extrabold,
+    fontSize: 17,
+  },
+  emptyCard: {
+    alignItems: "center",
+    backgroundColor: "#FFFFFF",
+    borderRadius: 20,
+    paddingVertical: 28,
+    paddingHorizontal: 22,
+    borderWidth: 1,
+    borderColor: "rgba(58,46,42,0.06)",
+  },
+  emptyAvatar: {
+    width: 88,
+    height: 88,
+    borderRadius: 44,
+    marginBottom: 16,
+  },
+  emptyTitle: {
+    color: "#243044",
+    fontFamily: fonts.extrabold,
+    fontSize: 20,
+    marginBottom: 8,
+    textAlign: "center",
+  },
+  emptyBody: {
+    color: "#6B625B",
+    fontFamily: fonts.semibold,
+    fontSize: 15,
+    lineHeight: 21,
+    textAlign: "center",
+  },
+  list: {
+    gap: 12,
+  },
+  count: {
+    color: "#C44758",
     fontFamily: fonts.bold,
-    fontSize: 16,
+    fontSize: 13,
   },
-  switchTextOn: {
-    color: colors.headerInk,
+  card: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    backgroundColor: "#FFFFFF",
+    borderRadius: 16,
+    paddingVertical: 14,
+    paddingLeft: 14,
+    paddingRight: 8,
+    borderWidth: 1,
+    borderColor: "rgba(58,46,42,0.06)",
+  },
+  cardIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: "#FCE8E4",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  cardCopy: {
+    flex: 1,
+    gap: 2,
+  },
+  cardKind: {
+    color: "#C44758",
+    fontFamily: fonts.bold,
+    fontSize: 11,
+  },
+  cardTitle: {
+    color: "#243044",
+    fontFamily: fonts.bold,
+    fontSize: 15,
+    lineHeight: 20,
+  },
+  chevron: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: "#F3EEE9",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  topBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    paddingHorizontal: spacing.md,
+    paddingBottom: 8,
+  },
+  backBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: "#fff",
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+    borderColor: "rgba(58,46,42,0.08)",
+  },
+  topTitle: {
+    flex: 1,
+    color: "#3A2E2A",
+    fontFamily: fonts.extrabold,
+    fontSize: 18,
   },
   writeContent: {
-    paddingBottom: spacing.xl,
+    paddingHorizontal: spacing.md,
+    paddingBottom: 110,
+    gap: 14,
   },
   notebook: {
-    borderWidth: 1,
-    borderColor: colors.line,
-    borderRadius: 16,
-    padding: spacing.md,
     backgroundColor: "#FFFEFA",
+    borderRadius: 18,
+    padding: spacing.md,
+    borderWidth: 1,
+    borderColor: "rgba(58,46,42,0.08)",
   },
   prompt: {
-    color: colors.ink,
+    color: "#3A2E2A",
     fontFamily: fonts.semibold,
-    fontSize: 17,
-    lineHeight: 24,
+    fontSize: 16,
+    lineHeight: 23,
     marginBottom: spacing.sm,
   },
   paper: {
@@ -273,7 +507,7 @@ const styles = StyleSheet.create({
   line: {
     height: 28,
     borderBottomWidth: 1,
-    borderBottomColor: "#E4EEF8",
+    borderBottomColor: "#E8DFD7",
   },
   input: {
     position: "absolute",
@@ -281,71 +515,58 @@ const styles = StyleSheet.create({
     right: 0,
     top: 0,
     bottom: 0,
-    color: colors.ink,
+    color: "#3A2E2A",
     fontFamily: fonts.regular,
-    fontSize: 18,
+    fontSize: 17,
     lineHeight: 28,
     padding: 0,
   },
-  saveWrap: {
-    marginTop: spacing.md,
-  },
-  listContent: {
-    gap: 12,
-    paddingBottom: spacing.xl,
-  },
-  card: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    backgroundColor: "#FFFFFF",
-    borderWidth: 2,
-    borderRadius: 18,
+  saveBtn: {
+    backgroundColor: "#E86A5B",
+    borderRadius: 999,
     paddingVertical: 14,
-    paddingHorizontal: 14,
+    alignItems: "center",
   },
-  cardCopy: {
-    flex: 1,
-    gap: 4,
-  },
-  when: {
+  saveText: {
+    color: "#fff",
     fontFamily: fonts.extrabold,
-    fontSize: 15,
-    color: colors.headerInk,
-  },
-  preview: {
-    color: colors.ink,
-    fontFamily: fonts.semibold,
-    fontSize: 17,
-    lineHeight: 23,
+    fontSize: 16,
   },
   readContent: {
-    paddingBottom: spacing.xl,
-    gap: 12,
+    paddingHorizontal: spacing.md,
+    paddingBottom: 110,
+    gap: 14,
   },
-  back: {
-    flexDirection: "row",
-    alignItems: "center",
-    alignSelf: "flex-start",
-    gap: 2,
-    paddingVertical: 4,
-  },
-  backText: {
-    color: colors.headerInk,
+  when: {
+    color: "#C44758",
     fontFamily: fonts.bold,
-    fontSize: 16,
+    fontSize: 13,
   },
   readCard: {
     backgroundColor: "#FFFEFA",
-    borderWidth: 1,
-    borderColor: colors.line,
-    borderRadius: 16,
+    borderRadius: 18,
     padding: spacing.md,
+    borderWidth: 1,
+    borderColor: "rgba(58,46,42,0.08)",
   },
   readBody: {
-    color: colors.ink,
+    color: "#3A2E2A",
     fontFamily: fonts.regular,
-    fontSize: 18,
+    fontSize: 17,
     lineHeight: 26,
+  },
+  deleteBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    borderRadius: 999,
+    paddingVertical: 13,
+    backgroundColor: "#FCE8E4",
+  },
+  deleteText: {
+    color: "#C44758",
+    fontFamily: fonts.extrabold,
+    fontSize: 15,
   },
 });
