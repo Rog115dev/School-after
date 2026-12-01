@@ -4,39 +4,44 @@ import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useSession } from "@/context/SessionContext";
 import { Loading } from "@/components/ui";
+
 export default function TabsLayout() {
   const { session, loading } = useSession();
   const insets = useSafeAreaInsets();
   if (loading) return <Loading />;
   if (!session) return <Redirect href="/" />;
 
-  const bottomPad = Math.max(insets.bottom, 10);
+  const bottomPad = Math.max(insets.bottom, 12);
 
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
         tabBarShowLabel: false,
-        tabBarActiveTintColor: "#fff",
-        tabBarInactiveTintColor: "rgba(255,255,255,0.72)",
+        tabBarActiveTintColor: "#FFFFFF",
+        tabBarInactiveTintColor: "rgba(255,255,255,0.78)",
         tabBarStyle: [
           styles.tabBar,
           {
             bottom: bottomPad,
-            height: 64,
+            // Solid fill works on Android Expo Go; transparent + tabBarBackground often fails there.
+            backgroundColor: "#1F2A3D",
           },
         ],
         tabBarItemStyle: styles.tabItem,
-        tabBarBackground: () => <View style={styles.tabBg} />,
       }}
     >
       <Tabs.Screen
         name="(home)"
         options={{
           title: "Home",
-          tabBarIcon: ({ color, focused }) => (
+          tabBarIcon: ({ focused }) => (
             <View style={[styles.iconWrap, focused && styles.iconActive]}>
-              <Ionicons name={focused ? "home" : "home-outline"} size={22} color={color} />
+              <Ionicons
+                name={focused ? "home" : "home-outline"}
+                size={20}
+                color="#fff"
+              />
             </View>
           ),
         }}
@@ -51,9 +56,13 @@ export default function TabsLayout() {
         name="favourites"
         options={{
           title: "Favourites",
-          tabBarIcon: ({ color, focused }) => (
+          tabBarIcon: ({ focused }) => (
             <View style={[styles.iconWrap, focused && styles.iconActive]}>
-              <Ionicons name={focused ? "star" : "star-outline"} size={22} color={color} />
+              <Ionicons
+                name={focused ? "star" : "star-outline"}
+                size={20}
+                color="#fff"
+              />
             </View>
           ),
         }}
@@ -62,9 +71,13 @@ export default function TabsLayout() {
         name="tips"
         options={{
           title: "Top tips",
-          tabBarIcon: ({ color, focused }) => (
+          tabBarIcon: ({ focused }) => (
             <View style={[styles.iconWrap, focused && styles.iconActive]}>
-              <Ionicons name={focused ? "book" : "book-outline"} size={22} color={color} />
+              <Ionicons
+                name={focused ? "book" : "book-outline"}
+                size={20}
+                color="#fff"
+              />
             </View>
           ),
         }}
@@ -73,9 +86,13 @@ export default function TabsLayout() {
         name="notes"
         options={{
           title: "Notes",
-          tabBarIcon: ({ color, focused }) => (
+          tabBarIcon: ({ focused }) => (
             <View style={[styles.iconWrap, focused && styles.iconActive]}>
-              <Ionicons name={focused ? "create" : "create-outline"} size={22} color={color} />
+              <Ionicons
+                name={focused ? "create" : "create-outline"}
+                size={20}
+                color="#fff"
+              />
             </View>
           ),
         }}
@@ -101,39 +118,35 @@ export default function TabsLayout() {
 const styles = StyleSheet.create({
   tabBar: {
     position: "absolute",
-    left: 18,
-    right: 18,
-    borderRadius: 28,
+    left: 22,
+    right: 22,
+    height: 58,
+    borderRadius: 29,
     borderTopWidth: 0,
-    backgroundColor: "transparent",
-    elevation: 0,
+    borderTopColor: "transparent",
+    overflow: "hidden",
+    elevation: Platform.OS === "android" ? 14 : 0,
     paddingHorizontal: 8,
-    paddingTop: 6,
-    paddingBottom: 6,
+    paddingTop: 0,
+    paddingBottom: 0,
     ...Platform.select({
       ios: {
         shadowColor: "#1B2430",
-        shadowOpacity: 0.22,
-        shadowRadius: 16,
-        shadowOffset: { width: 0, height: 8 },
+        shadowOpacity: 0.28,
+        shadowRadius: 18,
+        shadowOffset: { width: 0, height: 10 },
       },
-      android: {
-        elevation: 10,
-      },
+      default: {},
     }),
   },
-  tabBg: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: "#243044",
-    borderRadius: 28,
-  },
   tabItem: {
-    height: 52,
+    height: 58,
+    justifyContent: "center",
   },
   iconWrap: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: 42,
+    height: 42,
+    borderRadius: 21,
     alignItems: "center",
     justifyContent: "center",
   },

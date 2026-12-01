@@ -22,11 +22,6 @@ type Question = {
   subtopics: Array<{ id: string; title: string }>;
 };
 
-type Tip = {
-  id: string;
-  title: string;
-};
-
 function BlurOrb({
   color,
   size,
@@ -72,17 +67,14 @@ export default function HomeScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [questions, setQuestions] = useState<Question[]>([]);
-  const [tips, setTips] = useState<Tip[]>([]);
   const [favouriteCount, setFavouriteCount] = useState(0);
 
   const load = useCallback(async () => {
-    const [questionData, tipData, favs] = await Promise.all([
+    const [questionData, favs] = await Promise.all([
       api<Question[]>("/api/content/public/questions"),
-      api<Tip[]>("/api/content/public/top-tips").catch(() => [] as Tip[]),
       getFavourites().catch(() => []),
     ]);
     setQuestions(questionData);
-    setTips(tipData);
     setFavouriteCount(favs.length);
   }, []);
 
@@ -92,7 +84,6 @@ export default function HomeScreen() {
       load()
         .catch(() => {
           setQuestions([]);
-          setTips([]);
         })
         .finally(() => setLoading(false));
     }, [load])
@@ -156,7 +147,6 @@ export default function HomeScreen() {
         >
           <HomeHeader
             favouriteCount={favouriteCount}
-            tipLabels={tips.map((t) => t.title)}
             onQuestions={openQuestions}
             onTips={() => router.push("/(tabs)/tips")}
             onMyth={openFirstQuestion}
@@ -164,7 +154,6 @@ export default function HomeScreen() {
             onNotes={() => router.push("/(tabs)/notes")}
             onHero={openFirstQuestion}
           />
-          {/* Keep cover question available for accessibility / SEO of content */}
           <View accessibilityLabel={coverQuestion} />
         </ScrollView>
       </SafeAreaView>

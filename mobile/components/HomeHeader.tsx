@@ -13,26 +13,33 @@ import { BrandMark } from "@/components/BrandMark";
 import { coverBackground, coverQuestion } from "@/constants/cover";
 import { fonts } from "@/constants/theme";
 
+const TIP_CHIPS: Array<{ label: string; icon: keyof typeof Ionicons.glyphMap }> = [
+  { label: "Wait time", icon: "time-outline" },
+  { label: "Follow their lead", icon: "walk-outline" },
+  { label: "Comment more", icon: "chatbubble-ellipses-outline" },
+  { label: "Everyday routines", icon: "home-outline" },
+];
+
 type Props = {
   favouriteCount: number;
-  tipLabels: string[];
   onQuestions: () => void;
   onTips: () => void;
   onMyth: () => void;
   onSaved: () => void;
   onNotes: () => void;
   onHero: () => void;
+  onNotify?: () => void;
 };
 
 export function HomeHeader({
   favouriteCount,
-  tipLabels,
   onQuestions,
   onTips,
   onMyth,
   onSaved,
   onNotes,
   onHero,
+  onNotify,
 }: Props) {
   const { width } = useWindowDimensions();
   const pad = Math.max(14, Math.min(20, width * 0.045));
@@ -62,6 +69,15 @@ export function HomeHeader({
           <Text style={styles.hello}>Hello, families</Text>
         </View>
         <BrandMark size={28} />
+        <Pressable
+          onPress={onNotify}
+          hitSlop={8}
+          style={({ pressed }) => [styles.notifyBtn, pressed && { opacity: 0.85 }]}
+          accessibilityRole="button"
+          accessibilityLabel="Notifications"
+        >
+          <Ionicons name="notifications-outline" size={18} color="#3A2E2A" />
+        </Pressable>
       </View>
 
       <Pressable
@@ -114,7 +130,12 @@ export function HomeHeader({
             <View
               style={[
                 styles.shortcutIcon,
-                { width: iconSize, height: iconSize, borderRadius: iconSize / 2, backgroundColor: item.color },
+                {
+                  width: iconSize,
+                  height: iconSize,
+                  borderRadius: iconSize / 2,
+                  backgroundColor: item.color,
+                },
               ]}
             >
               <Ionicons name={item.icon} size={iconSize * 0.42} color="#fff" />
@@ -128,44 +149,43 @@ export function HomeHeader({
 
       <Pressable
         onPress={onQuestions}
-        style={({ pressed }) => [styles.featureCard, styles.peachCard, pressed && { opacity: 0.92 }]}
+        style={({ pressed }) => [styles.questionsCard, pressed && { opacity: 0.94 }]}
       >
-        <View style={styles.featureCopy}>
+        <View style={styles.questionsCopy}>
           <Text style={styles.featureTitle}>Parent questions</Text>
           <Text style={styles.featureBody}>
             Real parent questions — each opens into clear topics you can explore.
           </Text>
-        </View>
-        <View style={styles.featureMedia}>
-          <Image source={coverBackground} style={styles.featureThumb} />
-          <View style={styles.featureArrow}>
-            <Ionicons name="arrow-up" size={16} color="#fff" style={{ transform: [{ rotate: "45deg" }] }} />
+          <View style={styles.questionsArrow}>
+            <Ionicons name="arrow-up" size={18} color="#fff" style={{ transform: [{ rotate: "45deg" }] }} />
           </View>
+        </View>
+        {/* Figma: two overlapping circles on the right, clipped by the card edge */}
+        <View pointerEvents="none" style={styles.overlapThumbs}>
+          <Image source={coverBackground} style={[styles.overlapThumb, styles.overlapBack]} />
+          <Image source={coverBackground} style={[styles.overlapThumb, styles.overlapFront]} />
         </View>
       </Pressable>
 
       <Pressable
         onPress={onTips}
-        style={({ pressed }) => [styles.featureCard, styles.mintCard, pressed && { opacity: 0.92 }]}
+        style={({ pressed }) => [styles.tipsCard, pressed && { opacity: 0.94 }]}
       >
-        <View style={styles.featureCopy}>
+        <View style={styles.tipsMain}>
           <Text style={styles.featureTitle}>Top tips</Text>
           <Text style={styles.featureBody}>
             Gentle ideas for home that help every little voice feel heard.
           </Text>
-          <View style={styles.chipRow}>
-            {(tipLabels.length ? tipLabels : ["Wait time", "Follow their lead", "Comment more"])
-              .slice(0, 4)
-              .map((label) => (
-                <View key={label} style={styles.chip}>
-                  <Text style={styles.chipText} numberOfLines={1}>
-                    {label}
-                  </Text>
-                </View>
-              ))}
+          <View style={styles.chipCol}>
+            {TIP_CHIPS.map((chip) => (
+              <View key={chip.label} style={styles.tipChip}>
+                <Ionicons name={chip.icon} size={14} color="#2F6B63" />
+                <Text style={styles.tipChipText}>{chip.label}</Text>
+              </View>
+            ))}
           </View>
         </View>
-        <Image source={coverBackground} style={styles.tipThumb} />
+        <Image source={coverBackground} style={styles.tipOval} />
       </Pressable>
     </View>
   );
@@ -175,7 +195,7 @@ const styles = StyleSheet.create({
   topRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
+    gap: 8,
     marginBottom: 14,
     marginTop: 4,
   },
@@ -201,6 +221,16 @@ const styles = StyleSheet.create({
     fontFamily: fonts.extrabold,
     fontSize: 20,
     letterSpacing: -0.3,
+  },
+  notifyBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: "#fff",
+    borderWidth: 1,
+    borderColor: "rgba(58,46,42,0.12)",
+    alignItems: "center",
+    justifyContent: "center",
   },
   heroWrap: {
     marginBottom: 16,
@@ -289,21 +319,76 @@ const styles = StyleSheet.create({
     fontSize: 11,
     textAlign: "center",
   },
-  featureCard: {
-    borderRadius: 24,
+  questionsCard: {
+    backgroundColor: "#F6E3D6",
+    borderRadius: 16,
+    paddingTop: 16,
+    paddingBottom: 16,
+    paddingLeft: 16,
+    paddingRight: 8,
+    marginBottom: 12,
+    minHeight: 148,
+    overflow: "hidden",
+    position: "relative",
+    shadowColor: "#3A2E2A",
+    shadowOpacity: 0.08,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 2,
+  },
+  questionsCopy: {
+    width: "62%",
+    maxWidth: 220,
+    zIndex: 1,
+  },
+  questionsArrow: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: "#243044",
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: 14,
+  },
+  overlapThumbs: {
+    position: "absolute",
+    right: -22,
+    top: 12,
+    width: 118,
+    height: 118,
+  },
+  overlapThumb: {
+    width: 88,
+    height: 88,
+    borderRadius: 44,
+    borderWidth: 3,
+    borderColor: "#fff",
+    position: "absolute",
+  },
+  overlapBack: {
+    left: 0,
+    top: 22,
+  },
+  overlapFront: {
+    right: 6,
+    top: 0,
+  },
+  tipsCard: {
+    backgroundColor: "#D7EEE8",
+    borderRadius: 16,
     padding: 16,
     marginBottom: 12,
     flexDirection: "row",
-    gap: 12,
+    alignItems: "flex-start",
+    gap: 10,
     overflow: "hidden",
+    shadowColor: "#3A2E2A",
+    shadowOpacity: 0.06,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 2,
   },
-  peachCard: {
-    backgroundColor: "#F8E4D8",
-  },
-  mintCard: {
-    backgroundColor: "#D9EEE8",
-  },
-  featureCopy: {
+  tipsMain: {
     flex: 1,
     minWidth: 0,
   },
@@ -311,7 +396,8 @@ const styles = StyleSheet.create({
     color: "#3A2E2A",
     fontFamily: fonts.extrabold,
     fontSize: 18,
-    marginBottom: 6,
+    lineHeight: 24,
+    marginBottom: 8,
   },
   featureBody: {
     color: "#6B625B",
@@ -319,50 +405,32 @@ const styles = StyleSheet.create({
     fontSize: 13,
     lineHeight: 18,
   },
-  featureMedia: {
-    alignItems: "flex-end",
-    justifyContent: "space-between",
+  chipCol: {
+    marginTop: 12,
+    gap: 8,
   },
-  featureThumb: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    borderWidth: 2,
-    borderColor: "#fff",
-  },
-  featureArrow: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    backgroundColor: "#3A2E2A",
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop: 10,
-  },
-  chipRow: {
+  tipChip: {
+    alignSelf: "flex-start",
     flexDirection: "row",
-    flexWrap: "wrap",
+    alignItems: "center",
     gap: 6,
-    marginTop: 10,
-  },
-  chip: {
-    backgroundColor: "rgba(255,255,255,0.75)",
+    backgroundColor: "#fff",
     borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
   },
-  chipText: {
-    color: "#3A2E2A",
+  tipChipText: {
+    color: "#2F4F4A",
     fontFamily: fonts.bold,
-    fontSize: 11,
-    maxWidth: 110,
+    fontSize: 12,
   },
-  tipThumb: {
-    width: 72,
-    height: 96,
-    borderRadius: 36,
-    alignSelf: "flex-end",
-    borderWidth: 2,
+  tipOval: {
+    width: 78,
+    height: 110,
+    borderRadius: 39,
+    flexShrink: 0,
+    alignSelf: "center",
+    borderWidth: 3,
     borderColor: "#fff",
   },
 });

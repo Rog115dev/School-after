@@ -4,9 +4,17 @@ import { Platform } from "react-native";
 function resolveApiBase() {
   const envUrl = process.env.EXPO_PUBLIC_API_URL?.replace(/\/$/, "");
 
-  // On a real device / Memu, localhost points at the device itself — never use it.
-  if (envUrl && !(Platform.OS !== "web" && /localhost|127\.0\.0\.1/.test(envUrl))) {
-    return envUrl;
+  // Prefer explicit env URL. With `adb reverse tcp:4100 tcp:4100`, localhost on
+  // Android/Memu reaches the host machine — same path Expo uses for Metro.
+  if (envUrl) {
+    if (Platform.OS === "web" || !/localhost|127\.0\.0\.1/.test(envUrl)) {
+      return envUrl;
+    }
+    // Native + localhost env: only trust it when Metro is also on loopback (adb reverse).
+    const hostUri = String(Constants.expoConfig?.hostUri || Constants.linkingUri || "");
+    if (/localhost|127\.0\.0\.1/.test(hostUri)) {
+      return envUrl;
+    }
   }
 
   const hostUri =
@@ -18,6 +26,11 @@ function resolveApiBase() {
     .replace(/^exp:\/\//, "")
     .replace(/^https?:\/\//, "")
     .split(":")[0];
+
+  // Expo opened via 127.0.0.1 / localhost → use adb-reverse localhost API
+  if (Platform.OS !== "web" && (host === "localhost" || host === "127.0.0.1")) {
+    return "http://127.0.0.1:4100";
+  }
 
   if (host && host !== "localhost" && host !== "127.0.0.1") {
     return `http://${host}:4100`;
