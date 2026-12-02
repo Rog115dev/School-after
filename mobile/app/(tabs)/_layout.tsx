@@ -94,6 +94,31 @@ function FloatingTabBar({ state, navigation }: BottomTabBarProps) {
                     return;
                   }
 
+                  // Top tips: return to the tip list when already on this tab.
+                  if (route.name === "tips") {
+                    const tipsIndex = state.routes.findIndex(
+                      (item) => item.name === "tips"
+                    );
+                    navigation.dispatch(
+                      CommonActions.reset({
+                        index: Math.max(0, tipsIndex),
+                        routes: state.routes.map((item) =>
+                          item.name === "tips"
+                            ? {
+                                name: "tips",
+                                key: item.key,
+                                state: {
+                                  routes: [{ name: "index" }],
+                                  index: 0,
+                                },
+                              }
+                            : item
+                        ),
+                      })
+                    );
+                    return;
+                  }
+
                   if (!focused) navigation.navigate(route.name);
                 }}
                 style={[styles.chip, focused && styles.chipActive]}
@@ -125,13 +150,6 @@ export default function TabsLayout() {
       <Tabs.Screen name="favourites" options={{ title: "Favourites" }} />
       <Tabs.Screen name="tips" options={{ title: "Top tips" }} />
       <Tabs.Screen name="notes" options={{ title: "Notes" }} />
-      <Tabs.Screen
-        name="tip/[id]"
-        options={{
-          href: null,
-          title: "Tip",
-        }}
-      />
       <Tabs.Screen
         name="stories"
         options={{

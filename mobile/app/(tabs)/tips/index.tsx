@@ -141,7 +141,7 @@ export default function TipsScreen() {
                       styles.cardMain,
                       pressed && { opacity: 0.94 },
                     ]}
-                    onPress={() => router.push(`/(tabs)/tip/${item.id}`)}
+                    onPress={() => router.push(`/(tabs)/tips/${item.id}`)}
                     accessibilityRole="button"
                     accessibilityLabel={`Open ${item.title}`}
                   >

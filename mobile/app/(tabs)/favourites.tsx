@@ -91,7 +91,7 @@ export default function FavouritesScreen() {
                   if (item.kind === "subtopic") {
                     router.push(`/subtopic/${item.id}`);
                   } else if (item.kind === "topTip") {
-                    router.push(`/(tabs)/tip/${item.id}`);
+                    router.push(`/(tabs)/tips/${item.id}`);
                   }
                 }}
                 style={({ pressed }) => [

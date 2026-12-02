@@ -80,7 +80,10 @@ export default function TipDetailScreen() {
         <SafeAreaView style={styles.flex} edges={["top"]}>
           <View style={styles.topBar}>
             <Pressable
-              onPress={() => router.back()}
+              onPress={() => {
+                if (router.canGoBack()) router.back();
+                else router.replace("/(tabs)/tips");
+              }}
               style={styles.iconBtn}
               accessibilityRole="button"
               accessibilityLabel="Back"
@@ -139,7 +142,10 @@ export default function TipDetailScreen() {
       <SafeAreaView style={styles.flex} edges={["top"]}>
         <View style={styles.topBar}>
           <Pressable
-            onPress={() => router.back()}
+            onPress={() => {
+              if (router.canGoBack()) router.back();
+              else router.replace("/(tabs)/tips");
+            }}
             style={styles.iconBtn}
             accessibilityRole="button"
             accessibilityLabel="Back"
