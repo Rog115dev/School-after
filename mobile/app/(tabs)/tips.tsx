@@ -30,8 +30,6 @@ type Tip = {
   vimeoUrl: string;
 };
 
-const tipMedia = require("../../assets/top-tips-media.png");
-
 function TitleWithHighlight({ title }: { title: string }) {
   const highlight = tipHighlight(title);
   const idx = title.toLowerCase().lastIndexOf(highlight.toLowerCase());
@@ -107,11 +105,7 @@ export default function TipsScreen() {
           ListHeaderComponent={
             <View style={styles.header}>
               <View style={styles.headerRow}>
-                <Image
-                  source={tipMedia}
-                  style={styles.heroMedia}
-                  resizeMode="cover"
-                />
+                <Image source={coverBackground} style={styles.avatar} />
                 <View style={styles.headerCopy}>
                   <Text style={styles.kicker}>For everyday moments</Text>
                   <Text style={styles.title}>Top tips</Text>
@@ -216,18 +210,21 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 14,
   },
-  heroMedia: {
-    width: 72,
-    height: 88,
-    borderRadius: 36,
+  avatar: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    borderWidth: 2,
+    borderColor: "#fff",
   },
   headerCopy: {
     flex: 1,
   },
   kicker: {
-    color: "#2F6F62",
+    color: "#C44758",
     fontFamily: fonts.semibold,
     fontSize: 13,
+    fontStyle: "italic",
     marginBottom: 2,
   },
   title: {
@@ -242,7 +239,6 @@ const styles = StyleSheet.create({
     fontFamily: fonts.semibold,
     fontSize: 15,
     marginTop: 2,
-    lineHeight: 20,
   },
   count: {
     color: "#C44758",
