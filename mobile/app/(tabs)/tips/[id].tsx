@@ -90,6 +90,10 @@ export default function TipDetailScreen() {
             >
               <Ionicons name="chevron-back" size={20} color="#3A2E2A" />
             </Pressable>
+            <View style={styles.brandWrap}>
+              <BrandMark size={28} />
+            </View>
+            <View style={styles.iconBtn} />
           </View>
           <View style={styles.pad}>
             <View style={styles.emptyCard}>

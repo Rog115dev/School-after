@@ -20,6 +20,7 @@ import {
 } from "@/lib/storage";
 import { Loading } from "@/components/ui";
 import { Toast } from "@/components/Toast";
+import { BrandMark } from "@/components/BrandMark";
 import { openResources } from "@/lib/openResources";
 import { coverBackground } from "@/constants/cover";
 import { fonts, spacing } from "@/constants/theme";
@@ -107,6 +108,9 @@ export default function SubtopicScreen() {
           >
             <Ionicons name="chevron-back" size={20} color="#3A2E2A" />
           </Pressable>
+          <View style={styles.brandWrap}>
+            <BrandMark size={28} />
+          </View>
           <Pressable
             onPress={toggleFavourite}
             style={styles.iconBtn}
@@ -341,10 +345,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingBottom: 8,
   },
+  brandWrap: {
+    backgroundColor: "#fff",
+    borderRadius: 999,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderWidth: 1,
+    borderColor: "rgba(58,46,42,0.08)",
+  },
   iconBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     backgroundColor: "#fff",
     alignItems: "center",
     justifyContent: "center",
