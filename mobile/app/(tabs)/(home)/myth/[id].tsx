@@ -160,7 +160,17 @@ export default function MythGameScreen() {
       <SafeAreaView style={styles.flex} edges={["top"]}>
         <View style={styles.topBar}>
           <Pressable
-            onPress={() => router.back()}
+            onPress={() => {
+              if (router.canGoBack()) {
+                router.back();
+                return;
+              }
+              if (subtopicKey || subtopicId) {
+                router.replace(`/subtopic/${subtopicKey || subtopicId}`);
+                return;
+              }
+              router.replace("/(tabs)/(home)");
+            }}
             style={styles.iconBtn}
             accessibilityRole="button"
             accessibilityLabel="Back"

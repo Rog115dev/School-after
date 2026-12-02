@@ -1,5 +1,6 @@
 import { Redirect, Tabs } from "expo-router";
 import type { BottomTabBarProps } from "@react-navigation/bottom-tabs";
+import { CommonActions } from "@react-navigation/native";
 import {
   Platform,
   Pressable,
@@ -66,10 +67,33 @@ function FloatingTabBar({ state, navigation }: BottomTabBarProps) {
                     canPreventDefault: true,
                   });
                   if (event.defaultPrevented) return;
+
+                  // Home must clear Myth / pathway screens so Android/header
+                  // back does not return into a mid-game stack entry.
                   if (route.name === "(home)") {
-                    navigation.navigate("(home)", { screen: "index" });
+                    const homeIndex = state.routes.findIndex(
+                      (item) => item.name === "(home)"
+                    );
+                    navigation.dispatch(
+                      CommonActions.reset({
+                        index: Math.max(0, homeIndex),
+                        routes: state.routes.map((item) =>
+                          item.name === "(home)"
+                            ? {
+                                name: "(home)",
+                                key: item.key,
+                                state: {
+                                  routes: [{ name: "index" }],
+                                  index: 0,
+                                },
+                              }
+                            : item
+                        ),
+                      })
+                    );
                     return;
                   }
+
                   if (!focused) navigation.navigate(route.name);
                 }}
                 style={[styles.chip, focused && styles.chipActive]}

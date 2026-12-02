@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import {
   RefreshControl,
   ScrollView,
@@ -11,7 +11,6 @@ import { useFocusEffect, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { api } from "@/lib/api";
 import { HomeHeader } from "@/components/HomeHeader";
-import { Loading } from "@/components/ui";
 import { getFavourites } from "@/lib/storage";
 import { coverQuestion } from "@/constants/cover";
 
@@ -64,28 +63,31 @@ function BlurOrb({
 export default function HomeScreen() {
   const router = useRouter();
   const { width, height } = useWindowDimensions();
-  const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [questions, setQuestions] = useState<Question[]>([]);
   const [favouriteCount, setFavouriteCount] = useState(0);
+  const requestId = useRef(0);
 
   const load = useCallback(async () => {
-    const [questionData, favs] = await Promise.all([
-      api<Question[]>("/api/content/public/questions"),
-      getFavourites().catch(() => []),
-    ]);
-    setQuestions(questionData);
-    setFavouriteCount(favs.length);
+    const id = ++requestId.current;
+    try {
+      const [questionData, favs] = await Promise.all([
+        api<Question[]>("/api/content/public/questions"),
+        getFavourites().catch(() => []),
+      ]);
+      if (id !== requestId.current) return;
+      setQuestions(questionData);
+      setFavouriteCount(favs.length);
+    } catch {
+      if (id !== requestId.current) return;
+      setQuestions([]);
+    }
   }, []);
 
   useFocusEffect(
     useCallback(() => {
-      setLoading(true);
-      load()
-        .catch(() => {
-          setQuestions([]);
-        })
-        .finally(() => setLoading(false));
+      // Keep Home visible — refresh favourites/questions quietly on focus.
+      void load();
     }, [load])
   );
 
@@ -109,8 +111,6 @@ export default function HomeScreen() {
       },
     });
   }
-
-  if (loading) return <Loading />;
 
   return (
     <View style={styles.screen}>
