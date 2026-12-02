@@ -153,16 +153,23 @@ export default function SubtopicScreen() {
               disabled={!explanation.length}
               onPress={() => router.push(`/intro/${subtopic.id}`)}
               style={({ pressed }) => [
-                styles.gridCard,
+                styles.gridPress,
                 !explanation.length && styles.disabled,
                 pressed && explanation.length ? { opacity: 0.94 } : null,
               ]}
             >
-              <View style={[styles.gridIcon, { backgroundColor: "#DCEAF5" }]}>
-                <Ionicons name="film-outline" size={22} color="#3A6F9B" />
-              </View>
-              <Text style={styles.gridTitle}>Intro video</Text>
-              <Text style={styles.gridMeta}>Watch together</Text>
+              <LinearGradient
+                colors={["#E8F4FB", "#D5E8F4", "#C5D8E8"]}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={styles.gridCard}
+              >
+                <View style={styles.gridIcon}>
+                  <Ionicons name="film-outline" size={22} color="#3A6F9B" />
+                </View>
+                <Text style={styles.gridTitle}>Intro video</Text>
+                <Text style={styles.gridMeta}>Watch together</Text>
+              </LinearGradient>
             </Pressable>
 
             <Pressable
@@ -175,16 +182,27 @@ export default function SubtopicScreen() {
                 }
               }}
               style={({ pressed }) => [
-                styles.gridCard,
+                styles.gridPress,
                 !mythSet && styles.disabled,
                 pressed && mythSet ? { opacity: 0.94 } : null,
               ]}
             >
-              <View style={[styles.gridIcon, { backgroundColor: "#E8E4F6" }]}>
-                <Ionicons name="game-controller-outline" size={22} color="#6B5AA8" />
-              </View>
-              <Text style={styles.gridTitle}>Myth vs Fact</Text>
-              <Text style={styles.gridMeta}>Play together</Text>
+              <LinearGradient
+                colors={["#F4EAF4", "#EDE0EC", "#E5D4E0"]}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={styles.gridCard}
+              >
+                <View style={styles.gridIcon}>
+                  <Ionicons
+                    name="game-controller-outline"
+                    size={22}
+                    color="#6B5AA8"
+                  />
+                </View>
+                <Text style={styles.gridTitle}>Myth vs Fact</Text>
+                <Text style={styles.gridMeta}>Play together</Text>
+              </LinearGradient>
             </Pressable>
           </View>
 
@@ -373,19 +391,23 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     gap: 12,
   },
+  gridPress: {
+    flex: 1,
+  },
   gridCard: {
     flex: 1,
-    backgroundColor: "#FFFFFF",
     borderRadius: 18,
     padding: 14,
-    borderWidth: 1,
-    borderColor: "rgba(58,46,42,0.06)",
     minHeight: 128,
+    borderWidth: 1,
+    borderColor: "rgba(58,46,42,0.05)",
+    overflow: "hidden",
   },
   gridIcon: {
     width: 42,
     height: 42,
     borderRadius: 14,
+    backgroundColor: "#FFFFFF",
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 12,
