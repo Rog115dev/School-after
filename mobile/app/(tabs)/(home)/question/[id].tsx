@@ -1,9 +1,23 @@
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useCallback, useState } from "react";
+import {
+  Image,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
+import {
+  getFavourites,
+  saveFavourites,
+  type Favourite,
+} from "@/lib/storage";
 import { Empty } from "@/components/ui";
+import { Toast } from "@/components/Toast";
 import { coverBackground } from "@/constants/cover";
 import { fonts, spacing } from "@/constants/theme";
 
@@ -19,6 +33,8 @@ export default function QuestionScreen() {
     description?: string;
     subtopics?: string;
   }>();
+  const [favourites, setFavourites] = useState<Favourite[]>([]);
+  const [toast, setToast] = useState("");
 
   const subtopics: Subtopic[] = params.subtopics
     ? JSON.parse(params.subtopics)
@@ -27,6 +43,38 @@ export default function QuestionScreen() {
   const looksLikeAges = subtopics.some((s) =>
     /year|under|over|age|early/i.test(s.title)
   );
+
+  const questionId = params.id;
+  const questionTitle = params.title || "Question";
+  const saved = favourites.some(
+    (f) => f.id === questionId && f.kind === "question"
+  );
+
+  useFocusEffect(
+    useCallback(() => {
+      getFavourites().then(setFavourites).catch(() => setFavourites([]));
+    }, [])
+  );
+
+  async function toggleFavourite() {
+    if (!questionId) return;
+    const next = saved
+      ? favourites.filter((f) => !(f.id === questionId && f.kind === "question"))
+      : [
+          ...favourites,
+          {
+            id: questionId,
+            title: questionTitle,
+            kind: "question" as const,
+            subtitle: looksLikeAges
+              ? "Parent question · ages"
+              : "Parent question",
+          },
+        ];
+    setFavourites(next);
+    await saveFavourites(next);
+    setToast(saved ? "Removed from favourites" : "Saved to favourites");
+  }
 
   return (
     <View style={styles.screen}>
@@ -45,7 +93,20 @@ export default function QuestionScreen() {
           >
             <Ionicons name="chevron-back" size={20} color="#3A2E2A" />
           </Pressable>
-          <View style={styles.iconBtnSpacer} />
+          <Pressable
+            onPress={toggleFavourite}
+            style={styles.iconBtn}
+            accessibilityRole="button"
+            accessibilityLabel={
+              saved ? "Remove from favourites" : "Save to favourites"
+            }
+          >
+            <Ionicons
+              name={saved ? "star" : "star-outline"}
+              size={18}
+              color={saved ? "#F0A07A" : "#3A2E2A"}
+            />
+          </Pressable>
         </View>
 
         <ScrollView
@@ -80,9 +141,7 @@ export default function QuestionScreen() {
               <Ionicons name="chatbubble-ellipses" size={12} color="#2F6B63" />
               <Text style={styles.questionChipText}>Your question</Text>
             </View>
-            <Text style={styles.questionTitle}>
-              {params.title || "Question"}
-            </Text>
+            <Text style={styles.questionTitle}>{questionTitle}</Text>
           </LinearGradient>
 
           {!subtopics.length ? (
@@ -108,7 +167,9 @@ export default function QuestionScreen() {
                         {item.title}
                       </Text>
                       <Text style={styles.rowMeta}>
-                        {looksLikeAges ? "Explore this stage" : "Explore this topic"}
+                        {looksLikeAges
+                          ? "Explore this stage"
+                          : "Explore this topic"}
                       </Text>
                     </View>
                     <View style={styles.rowArrow}>
@@ -121,6 +182,7 @@ export default function QuestionScreen() {
           )}
         </ScrollView>
       </SafeAreaView>
+      <Toast message={toast} visible={!!toast} onHide={() => setToast("")} />
     </View>
   );
 }
@@ -149,10 +211,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     borderWidth: 1,
     borderColor: "rgba(58,46,42,0.08)",
-  },
-  iconBtnSpacer: {
-    width: 36,
-    height: 36,
   },
   scroll: {
     flex: 1,
@@ -222,20 +280,16 @@ const styles = StyleSheet.create({
     fontFamily: fonts.extrabold,
     fontSize: 20,
     lineHeight: 26,
-    letterSpacing: -0.3,
   },
   list: {
-    gap: 12,
+    gap: 10,
   },
   row: {
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    minHeight: 76,
     borderRadius: 18,
-    paddingLeft: 12,
-    paddingRight: 12,
-    paddingVertical: 12,
+    padding: 12,
   },
   rowThumb: {
     width: 48,
@@ -246,18 +300,19 @@ const styles = StyleSheet.create({
   },
   rowCopy: {
     flex: 1,
-    gap: 2,
+    minWidth: 0,
   },
   rowTitle: {
     color: "#3A2E2A",
-    fontFamily: fonts.bold,
-    fontSize: 16,
-    lineHeight: 21,
+    fontFamily: fonts.extrabold,
+    fontSize: 15,
+    lineHeight: 20,
   },
   rowMeta: {
     color: "#6B625B",
     fontFamily: fonts.semibold,
     fontSize: 12,
+    marginTop: 2,
   },
   rowArrow: {
     width: 30,

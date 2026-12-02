@@ -17,7 +17,7 @@ export type Session = {
 export type Favourite = {
   id: string;
   title: string;
-  kind: "subtopic" | "topTip";
+  kind: "subtopic" | "topTip" | "question";
   subtitle?: string;
 };
 

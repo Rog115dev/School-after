@@ -12,9 +12,17 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useFocusEffect, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { api } from "@/lib/api";
 import { getFavourites, type Favourite } from "@/lib/storage";
 import { coverBackground } from "@/constants/cover";
 import { fonts, spacing } from "@/constants/theme";
+
+type PublicQuestion = {
+  id: string;
+  title: string;
+  description: string;
+  subtopics: Array<{ id: string; title: string; description?: string }>;
+};
 
 export default function FavouritesScreen() {
   const [items, setItems] = useState<Favourite[]>([]);
@@ -87,11 +95,37 @@ export default function FavouritesScreen() {
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={item.title}
-                onPress={() => {
+                onPress={async () => {
                   if (item.kind === "subtopic") {
                     router.push(`/subtopic/${item.id}`);
-                  } else if (item.kind === "topTip") {
+                    return;
+                  }
+                  if (item.kind === "topTip") {
                     router.push(`/(tabs)/tips/${item.id}`);
+                    return;
+                  }
+                  if (item.kind === "question") {
+                    try {
+                      const questions = await api<PublicQuestion[]>(
+                        "/api/content/public/questions"
+                      );
+                      const question = questions.find((q) => q.id === item.id);
+                      if (!question) {
+                        router.push("/(tabs)/(home)/questions");
+                        return;
+                      }
+                      router.push({
+                        pathname: "/question/[id]",
+                        params: {
+                          id: question.id,
+                          title: question.title,
+                          description: question.description,
+                          subtopics: JSON.stringify(question.subtopics),
+                        },
+                      });
+                    } catch {
+                      router.push("/(tabs)/(home)/questions");
+                    }
                   }
                 }}
                 style={({ pressed }) => [
@@ -102,7 +136,11 @@ export default function FavouritesScreen() {
                 <Image source={coverBackground} style={styles.thumb} />
                 <View style={styles.cardCopy}>
                   <Text style={styles.cardKind}>
-                    {item.kind === "topTip" ? "Saved tip" : "Saved topic"}
+                    {item.kind === "topTip"
+                      ? "Saved tip"
+                      : item.kind === "question"
+                        ? "Saved question"
+                        : "Saved topic"}
                   </Text>
                   <Text style={styles.cardTitle} numberOfLines={2}>
                     {item.title}
