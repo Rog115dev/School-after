@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
 import {
-  Linking,
+  Image,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -20,6 +20,8 @@ import {
 } from "@/lib/storage";
 import { Loading } from "@/components/ui";
 import { Toast } from "@/components/Toast";
+import { openResources } from "@/lib/openResources";
+import { coverBackground } from "@/constants/cover";
 import { fonts, spacing } from "@/constants/theme";
 
 type SubtopicDetail = {
@@ -64,6 +66,7 @@ export default function SubtopicScreen() {
   const subtopic = data;
   const saved = favourites.some((f) => f.id === subtopic.id);
   const explanation = subtopic.explanationVideos;
+  const scenarios = subtopic.scenarioVideos || [];
   const challenge = subtopic.parentChallenges;
   const mythSet = subtopic.mythFactSets[0];
   const blurb =
@@ -98,7 +101,7 @@ export default function SubtopicScreen() {
         <View style={styles.topBar}>
           <Pressable
             onPress={() => router.back()}
-            style={styles.backBtn}
+            style={styles.iconBtn}
             accessibilityRole="button"
             accessibilityLabel="Back"
           >
@@ -106,7 +109,7 @@ export default function SubtopicScreen() {
           </Pressable>
           <Pressable
             onPress={toggleFavourite}
-            style={styles.starBtn}
+            style={styles.iconBtn}
             accessibilityRole="button"
             accessibilityLabel={
               saved ? "Remove from favourites" : "Save to favourites"
@@ -124,11 +127,16 @@ export default function SubtopicScreen() {
           showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.page}
         >
-          <Text style={styles.pathwayKicker}>Your chosen topic</Text>
-          <Text style={styles.pathwayTitle}>Your pathway</Text>
-          <Text style={styles.pathwaySub}>
-            Watch, play, and try gentle ideas.
-          </Text>
+          <View style={styles.headerRow}>
+            <Image source={coverBackground} style={styles.avatar} />
+            <View style={styles.headerCopy}>
+              <Text style={styles.kicker}>Your chosen topic</Text>
+              <Text style={styles.title}>Your pathway</Text>
+              <Text style={styles.meta}>
+                Watch, play, and try gentle ideas
+              </Text>
+            </View>
+          </View>
 
           <Animated.View entering={FadeInDown.duration(280)}>
             <LinearGradient
@@ -206,6 +214,38 @@ export default function SubtopicScreen() {
             </Pressable>
           </View>
 
+          {scenarios.length ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Story clips"
+              onPress={() =>
+                router.push({
+                  pathname: "/intro/[subtopicId]",
+                  params: { subtopicId: subtopic.id, kind: "scenario" },
+                })
+              }
+              style={({ pressed }) => [
+                styles.homeCard,
+                pressed ? { opacity: 0.94 } : null,
+              ]}
+            >
+              <View style={[styles.homeIcon, { backgroundColor: "#F3E8D8" }]}>
+                <Ionicons name="book-outline" size={20} color="#9A6B3F" />
+              </View>
+              <View style={styles.homeCopy}>
+                <Text style={styles.homeTitle}>Story clips</Text>
+                <Text style={styles.homeMeta}>
+                  {scenarios.length === 1
+                    ? "1 short story for this topic"
+                    : `${scenarios.length} short stories for this topic`}
+                </Text>
+              </View>
+              <View style={styles.homeChevron}>
+                <Ionicons name="chevron-forward" size={16} color="#9A6B3F" />
+              </View>
+            </Pressable>
+          ) : null}
+
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Try this at home"
@@ -236,10 +276,7 @@ export default function SubtopicScreen() {
               accessibilityRole="button"
               accessibilityLabel="Download"
               disabled={!subtopic.pdfs.length}
-              onPress={() => {
-                const pdf = subtopic.pdfs[0];
-                if (pdf) Linking.openURL(pdf.url);
-              }}
+              onPress={() => openResources(subtopic.pdfs, "Download")}
               style={({ pressed }) => [
                 styles.actionBtn,
                 !subtopic.pdfs.length && styles.disabled,
@@ -253,10 +290,7 @@ export default function SubtopicScreen() {
               accessibilityRole="button"
               accessibilityLabel="Link"
               disabled={!subtopic.links.length}
-              onPress={() => {
-                const link = subtopic.links[0];
-                if (link) Linking.openURL(link.url);
-              }}
+              onPress={() => openResources(subtopic.links, "Link")}
               style={({ pressed }) => [
                 styles.actionBtn,
                 !subtopic.links.length && styles.disabled,
@@ -307,17 +341,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingBottom: 8,
   },
-  backBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: "#fff",
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 1,
-    borderColor: "rgba(58,46,42,0.08)",
-  },
-  starBtn: {
+  iconBtn: {
     width: 36,
     height: 36,
     borderRadius: 18,
@@ -330,27 +354,40 @@ const styles = StyleSheet.create({
   page: {
     paddingHorizontal: spacing.md,
     paddingBottom: 110,
-    gap: 12,
+    gap: 14,
   },
-  pathwayKicker: {
-    color: "#C44758",
-    fontFamily: fonts.semibold,
+  headerRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
+  },
+  avatar: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    borderWidth: 2,
+    borderColor: "#fff",
+  },
+  headerCopy: {
+    flex: 1,
+  },
+  kicker: {
+    color: "#6B625B",
+    fontFamily: fonts.medium,
     fontSize: 13,
-    fontStyle: "italic",
   },
-  pathwayTitle: {
+  title: {
     color: "#243044",
     fontFamily: fonts.extrabold,
     fontSize: 28,
     letterSpacing: -0.5,
-    marginTop: -4,
+    lineHeight: 32,
   },
-  pathwaySub: {
+  meta: {
     color: "#6B625B",
     fontFamily: fonts.semibold,
-    fontSize: 14,
-    marginTop: -4,
-    marginBottom: 4,
+    fontSize: 13,
+    marginTop: 2,
   },
   focusCard: {
     borderRadius: 22,

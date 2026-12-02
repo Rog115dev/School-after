@@ -8,6 +8,7 @@ import { useListControls } from "../hooks/useListControls";
 type Subtopic = {
   id: string;
   title: string;
+  description?: string;
   published: boolean;
   mythFactSets: Array<{ id: string; items: Array<{ id: string }> }>;
 };
@@ -35,6 +36,7 @@ export function ContentPage() {
   const [description, setDescription] = useState("");
   const [publishNow, setPublishNow] = useState(true);
   const [subtopicTitle, setSubtopicTitle] = useState<Record<string, string>>({});
+  const [subtopicDescription, setSubtopicDescription] = useState<Record<string, string>>({});
   const [publishSubtopic, setPublishSubtopic] = useState(true);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editTitle, setEditTitle] = useState("");
@@ -126,10 +128,12 @@ export function ContentPage() {
       body: JSON.stringify({
         questionId,
         title: value,
+        description: subtopicDescription[questionId]?.trim() ?? "",
         published: publishSubtopic,
       }),
     });
     setSubtopicTitle((prev) => ({ ...prev, [questionId]: "" }));
+    setSubtopicDescription((prev) => ({ ...prev, [questionId]: "" }));
     setSuccess(publishSubtopic ? "Subtopic published." : "Subtopic saved as draft.");
     await load();
   }
@@ -324,6 +328,11 @@ export function ContentPage() {
                     <div className="list-item" key={s.id}>
                       <div>
                         <strong>{s.title}</strong>
+                        {s.description ? (
+                          <div className="muted" style={{ marginTop: 4 }}>
+                            {s.description}
+                          </div>
+                        ) : null}
                         <div className="muted" style={{ marginTop: 4 }}>
                           <span className={`badge ${s.published ? "" : "draft"}`}>
                             {s.published ? "Published" : "Draft"}
@@ -372,6 +381,18 @@ export function ContentPage() {
                         setSubtopicTitle((prev) => ({ ...prev, [q.id]: e.target.value }))
                       }
                       placeholder="My child is under 5 years"
+                    />
+                  </label>
+                  <label className="field-block">
+                    Description (optional)
+                    <textarea
+                      className="text-area-prose"
+                      rows={2}
+                      value={subtopicDescription[q.id] || ""}
+                      onChange={(e) =>
+                        setSubtopicDescription((prev) => ({ ...prev, [q.id]: e.target.value }))
+                      }
+                      placeholder="Short summary shown under the title"
                     />
                   </label>
                   <label className="check" style={{ alignSelf: "end", paddingBottom: 8 }}>

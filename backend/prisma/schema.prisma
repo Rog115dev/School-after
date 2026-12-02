@@ -154,13 +154,15 @@ model ResourcePdf {
 }
 
 model TopTip {
-  id        String   @id @default(cuid())
-  title     String
-  vimeoUrl  String
-  sortOrder Int      @default(0)
-  published Boolean  @default(false)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id            String   @id @default(cuid())
+  title         String
+  description   String   @default("")
+  highlightWord String   @default("")
+  vimeoUrl      String
+  sortOrder     Int      @default(0)
+  published     Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 }
 
 model Story {

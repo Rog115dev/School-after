@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api } from "../api";
 import { Collapse } from "../components/Collapse";
+import { PdfSourceField } from "../components/PdfSourceField";
 import { VideoSourceField } from "../components/VideoSourceField";
 
 type MythItem = {
@@ -14,6 +15,7 @@ type MythItem = {
 type Subtopic = {
   id: string;
   title: string;
+  description: string;
   question: { id: string; title: string };
   explanationVideos: Array<{ id: string; title: string; vimeoUrl: string }>;
   scenarioVideos: Array<{ id: string; title: string; vimeoUrl: string }>;
@@ -36,20 +38,58 @@ export function SubtopicPage() {
   const [videoUrl, setVideoUrl] = useState("");
   const [scenarioTitle, setScenarioTitle] = useState("");
   const [scenarioUrl, setScenarioUrl] = useState("");
+  const [challengeTitle, setChallengeTitle] = useState("Try this at home");
   const [challengeUrl, setChallengeUrl] = useState("");
   const [linkTitle, setLinkTitle] = useState("");
   const [linkUrl, setLinkUrl] = useState("");
   const [pdfTitle, setPdfTitle] = useState("");
   const [pdfUrl, setPdfUrl] = useState("");
 
+  const [detailsTitle, setDetailsTitle] = useState("");
+  const [detailsDescription, setDetailsDescription] = useState("");
+  const [detailsBusy, setDetailsBusy] = useState(false);
+  const [detailsError, setDetailsError] = useState("");
+  const [detailsSuccess, setDetailsSuccess] = useState("");
+
   async function load() {
     if (!id) return;
-    setSubtopic(await api<Subtopic>(`/api/content/subtopics/${id}`));
+    const data = await api<Subtopic>(`/api/content/subtopics/${id}`);
+    setSubtopic(data);
+    setDetailsTitle(data.title);
+    setDetailsDescription(data.description ?? "");
   }
 
   useEffect(() => {
     load().catch((err) => setError(err.message));
   }, [id]);
+
+  async function saveDetails(e: FormEvent) {
+    e.preventDefault();
+    if (!id) return;
+    setDetailsBusy(true);
+    setDetailsError("");
+    setDetailsSuccess("");
+    try {
+      await api(`/api/content/subtopics/${id}`, {
+        method: "PUT",
+        body: JSON.stringify({
+          title: detailsTitle.trim(),
+          description: detailsDescription.trim(),
+        }),
+      });
+      await load();
+      setDetailsSuccess("Subtopic details saved.");
+    } catch (err) {
+      setDetailsError(err instanceof Error ? err.message : "Could not save subtopic");
+    } finally {
+      setDetailsBusy(false);
+    }
+  }
+
+  async function saveItem(path: string, body: Record<string, string>) {
+    await api(path, { method: "PUT", body: JSON.stringify(body) });
+    await load();
+  }
 
   async function addExplanation(e: FormEvent) {
     e.preventDefault();
@@ -102,9 +142,11 @@ export function SubtopicPage() {
       method: "POST",
       body: JSON.stringify({
         subtopicId: id,
+        title: challengeTitle.trim() || "Try this at home",
         vimeoUrl: challengeUrl.trim(),
       }),
     });
+    setChallengeTitle("Try this at home");
     setChallengeUrl("");
     await load();
   }
@@ -166,8 +208,40 @@ export function SubtopicPage() {
         </div>
       </div>
 
+      <div className="panel">
+        <h2 className="section-title">Subtopic details</h2>
+        <form className="stack" onSubmit={saveDetails}>
+          <label>
+            Title
+            <input
+              value={detailsTitle}
+              onChange={(e) => setDetailsTitle(e.target.value)}
+              required
+            />
+          </label>
+          <label className="field-block">
+            Description
+            <textarea
+              className="text-area-prose"
+              rows={3}
+              value={detailsDescription}
+              onChange={(e) => setDetailsDescription(e.target.value)}
+              placeholder="Short summary shown under the title"
+            />
+          </label>
+          {detailsError ? <div className="error">{detailsError}</div> : null}
+          {detailsSuccess ? <div className="alert success">{detailsSuccess}</div> : null}
+          <div>
+            <button className="btn" type="submit" disabled={detailsBusy || !detailsTitle.trim()}>
+              {detailsBusy ? "Saving…" : "Save details"}
+            </button>
+          </div>
+        </form>
+      </div>
+
       <ResourcePanel
         defaultOpen
+        kind="video"
         title="Explanation videos"
         items={subtopic.explanationVideos.map((v) => ({
           id: v.id,
@@ -176,6 +250,7 @@ export function SubtopicPage() {
           path: `/api/content/explanation-videos/${v.id}`,
         }))}
         onRemove={remove}
+        onSave={saveItem}
       >
         <form className="form-grid" onSubmit={addExplanation}>
           <label>
@@ -190,6 +265,7 @@ export function SubtopicPage() {
       </ResourcePanel>
 
       <ResourcePanel
+        kind="video"
         title="Story videos (for this topic)"
         items={subtopic.scenarioVideos.map((v) => ({
           id: v.id,
@@ -198,6 +274,7 @@ export function SubtopicPage() {
           path: `/api/content/scenario-videos/${v.id}`,
         }))}
         onRemove={remove}
+        onSave={saveItem}
       >
         <p className="muted field-hint">
           Story clips for this subtopic. Main library: Stories in the sidebar.
@@ -220,6 +297,7 @@ export function SubtopicPage() {
       </ResourcePanel>
 
       <ResourcePanel
+        kind="video"
         title="Parent challenge (Try this at home)"
         items={subtopic.parentChallenges.map((v) => ({
           id: v.id,
@@ -228,8 +306,17 @@ export function SubtopicPage() {
           path: `/api/content/parent-challenges/${v.id}`,
         }))}
         onRemove={remove}
+        onSave={saveItem}
       >
         <form className="form-grid" onSubmit={addChallenge}>
+          <label>
+            Title
+            <input
+              value={challengeTitle}
+              onChange={(e) => setChallengeTitle(e.target.value)}
+              required
+            />
+          </label>
           <VideoSourceField value={challengeUrl} onChange={setChallengeUrl} />
           <button className="btn" type="submit" disabled={!challengeUrl.trim()}>
             Add challenge video
@@ -247,6 +334,7 @@ export function SubtopicPage() {
       />
 
       <ResourcePanel
+        kind="link"
         title="Links"
         items={subtopic.links.map((v) => ({
           id: v.id,
@@ -255,6 +343,7 @@ export function SubtopicPage() {
           path: `/api/content/links/${v.id}`,
         }))}
         onRemove={remove}
+        onSave={saveItem}
       >
         <form className="form-grid" onSubmit={addLink}>
           <label>
@@ -272,6 +361,7 @@ export function SubtopicPage() {
       </ResourcePanel>
 
       <ResourcePanel
+        kind="pdf"
         title="PDFs"
         items={subtopic.pdfs.map((v) => ({
           id: v.id,
@@ -280,17 +370,15 @@ export function SubtopicPage() {
           path: `/api/content/pdfs/${v.id}`,
         }))}
         onRemove={remove}
+        onSave={saveItem}
       >
         <form className="form-grid" onSubmit={addPdf}>
           <label>
             Title
             <input value={pdfTitle} onChange={(e) => setPdfTitle(e.target.value)} required />
           </label>
-          <label>
-            PDF URL
-            <input value={pdfUrl} onChange={(e) => setPdfUrl(e.target.value)} required />
-          </label>
-          <button className="btn" type="submit">
+          <PdfSourceField value={pdfUrl} onChange={setPdfUrl} />
+          <button className="btn" type="submit" disabled={!pdfUrl.trim()}>
             Add PDF
           </button>
         </form>
@@ -585,19 +673,64 @@ function ItemFields({
   );
 }
 
+type ResourceKind = "video" | "link" | "pdf";
+
+type ResourceItem = {
+  id: string;
+  label: string;
+  meta: string;
+  path: string;
+};
+
 function ResourcePanel({
   title,
+  kind,
   items,
   onRemove,
+  onSave,
   children,
   defaultOpen = false,
 }: {
   title: string;
-  items: Array<{ id: string; label: string; meta: string; path: string }>;
+  kind: ResourceKind;
+  items: ResourceItem[];
   onRemove: (path: string) => Promise<void>;
+  onSave: (path: string, body: Record<string, string>) => Promise<void>;
   children: ReactNode;
   defaultOpen?: boolean;
 }) {
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editTitle, setEditTitle] = useState("");
+  const [editUrl, setEditUrl] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [editError, setEditError] = useState("");
+
+  function startEdit(item: ResourceItem) {
+    setEditingId(item.id);
+    setEditTitle(item.label);
+    setEditUrl(item.meta);
+    setEditError("");
+  }
+
+  async function saveEdit(item: ResourceItem, e: FormEvent) {
+    e.preventDefault();
+    if (!editTitle.trim() || !editUrl.trim()) {
+      setEditError("Title and source are required");
+      return;
+    }
+    setSaving(true);
+    setEditError("");
+    try {
+      const urlKey = kind === "video" ? "vimeoUrl" : "url";
+      await onSave(item.path, { title: editTitle.trim(), [urlKey]: editUrl.trim() });
+      setEditingId(null);
+    } catch (err) {
+      setEditError(err instanceof Error ? err.message : "Could not save changes");
+    } finally {
+      setSaving(false);
+    }
+  }
+
   return (
     <Collapse
       title={title}
@@ -605,17 +738,67 @@ function ResourcePanel({
       defaultOpen={defaultOpen || items.length > 0}
     >
       <div className={`list${items.length ? " list-scroll resource-list" : ""}`}>
-        {items.map((item) => (
-          <div className="list-item" key={item.id}>
-            <div className="list-item-copy">
-              <strong>{item.label}</strong>
-              <div className="muted break-url">{item.meta}</div>
+        {items.map((item) =>
+          editingId === item.id ? (
+            <form
+              className="form-grid"
+              key={item.id}
+              onSubmit={(e) => void saveEdit(item, e)}
+            >
+              <label>
+                Title
+                <input value={editTitle} onChange={(e) => setEditTitle(e.target.value)} required />
+              </label>
+              {kind === "video" ? (
+                <VideoSourceField value={editUrl} onChange={setEditUrl} />
+              ) : kind === "pdf" ? (
+                <PdfSourceField value={editUrl} onChange={setEditUrl} />
+              ) : (
+                <label>
+                  URL
+                  <input value={editUrl} onChange={(e) => setEditUrl(e.target.value)} required />
+                </label>
+              )}
+              {editError ? <div className="error">{editError}</div> : null}
+              <div className="row-actions">
+                <button className="btn small" type="submit" disabled={saving}>
+                  {saving ? "Saving…" : "Save"}
+                </button>
+                <button
+                  className="btn secondary small"
+                  type="button"
+                  disabled={saving}
+                  onClick={() => setEditingId(null)}
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
+          ) : (
+            <div className="list-item" key={item.id}>
+              <div className="list-item-copy">
+                <strong>{item.label}</strong>
+                <div className="muted break-url">{item.meta}</div>
+              </div>
+              <div className="row-actions">
+                <button
+                  className="btn secondary small"
+                  type="button"
+                  onClick={() => startEdit(item)}
+                >
+                  Edit
+                </button>
+                <button
+                  className="btn danger small"
+                  type="button"
+                  onClick={() => onRemove(item.path)}
+                >
+                  Remove
+                </button>
+              </div>
             </div>
-            <button className="btn danger small" onClick={() => onRemove(item.path)}>
-              Remove
-            </button>
-          </div>
-        ))}
+          )
+        )}
         {!items.length ? (
           <div className="empty-state empty-state-sm">
             <strong>None yet</strong>

@@ -27,18 +27,20 @@ import { fonts, spacing } from "@/constants/theme";
 type Tip = {
   id: string;
   title: string;
+  description?: string;
+  highlightWord?: string;
   vimeoUrl: string;
 };
 
-function TitleWithHighlight({ title }: { title: string }) {
-  const highlight = tipHighlight(title);
-  const idx = title.toLowerCase().lastIndexOf(highlight.toLowerCase());
+function TitleWithHighlight({ tip }: { tip: Tip }) {
+  const highlight = tipHighlight(tip);
+  const idx = tip.title.toLowerCase().lastIndexOf(highlight.toLowerCase());
   if (idx < 0) {
-    return <Text style={styles.cardTitle}>{title}</Text>;
+    return <Text style={styles.cardTitle}>{tip.title}</Text>;
   }
-  const before = title.slice(0, idx);
-  const match = title.slice(idx, idx + highlight.length);
-  const after = title.slice(idx + highlight.length);
+  const before = tip.title.slice(0, idx);
+  const match = tip.title.slice(idx, idx + highlight.length);
+  const after = tip.title.slice(idx + highlight.length);
   return (
     <Text style={styles.cardTitle}>
       {before}
@@ -126,7 +128,7 @@ export default function TipsScreen() {
           ListEmptyComponent={<Empty text="No tips published yet." />}
           renderItem={({ item, index }) => {
             const saved = favourites.some((f) => f.id === item.id);
-            const blurb = tipBlurb(item.title);
+            const blurb = tipBlurb(item);
             return (
               <Animated.View
                 entering={FadeInDown.delay(Math.min(index, 8) * 40).duration(
@@ -143,7 +145,7 @@ export default function TipsScreen() {
                     accessibilityRole="button"
                     accessibilityLabel={`Open ${item.title}`}
                   >
-                    <TitleWithHighlight title={item.title} />
+                    <TitleWithHighlight tip={item} />
                     <Text style={styles.cardBlurb} numberOfLines={2}>
                       {blurb}
                     </Text>

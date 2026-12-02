@@ -1,7 +1,6 @@
 import { useCallback, useState } from "react";
 import {
   Image,
-  Linking,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -23,6 +22,7 @@ import {
 import { Loading } from "@/components/ui";
 import { ResourceModal } from "@/components/ResourceModal";
 import { Toast } from "@/components/Toast";
+import { openResources } from "@/lib/openResources";
 import { coverBackground } from "@/constants/cover";
 import { fonts, spacing } from "@/constants/theme";
 
@@ -200,7 +200,7 @@ export default function TryHomeScreen() {
           <View style={styles.actions}>
             <Pressable
               disabled={!data.pdfs.length}
-              onPress={() => data.pdfs[0] && Linking.openURL(data.pdfs[0].url)}
+              onPress={() => openResources(data.pdfs, "Download")}
               style={({ pressed }) => [
                 styles.actionBtn,
                 !data.pdfs.length && styles.disabled,
@@ -212,7 +212,7 @@ export default function TryHomeScreen() {
             </Pressable>
             <Pressable
               disabled={!data.links.length}
-              onPress={() => data.links[0] && Linking.openURL(data.links[0].url)}
+              onPress={() => openResources(data.links, "Link")}
               style={({ pressed }) => [
                 styles.actionBtn,
                 !data.links.length && styles.disabled,

@@ -31,6 +31,8 @@ import { fonts, spacing } from "@/constants/theme";
 type Tip = {
   id: string;
   title: string;
+  description?: string;
+  highlightWord?: string;
   vimeoUrl: string;
 };
 
@@ -100,7 +102,7 @@ export default function TipDetailScreen() {
   }
 
   const saved = favourites.some((f) => f.id === tip.id);
-  const blurb = tipBlurb(tip.title);
+  const blurb = tipBlurb(tip);
 
   async function toggleFavourite() {
     const next = saved

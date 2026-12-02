@@ -44,4 +44,23 @@ export async function uploadVideo(file: File) {
   return data as { url: string; fileName: string; size: number };
 }
 
+export async function uploadPdf(file: File) {
+  const body = new FormData();
+  body.append("pdf", file);
+  const headers = new Headers();
+  const token = getToken();
+  if (token) headers.set("Authorization", `Bearer ${token}`);
+
+  const res = await fetch(`${API_BASE}/api/content/uploads/pdf`, {
+    method: "POST",
+    headers,
+    body,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.error || `Upload failed (${res.status})`);
+  }
+  return data as { url: string; fileName: string; size: number };
+}
+
 export { API_BASE };

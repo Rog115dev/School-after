@@ -17,7 +17,6 @@ import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { api } from "@/lib/api";
 import { Empty, Loading } from "@/components/ui";
-import { BrandMark } from "@/components/BrandMark";
 import { coverBackground } from "@/constants/cover";
 import { fonts, spacing } from "@/constants/theme";
 
@@ -80,14 +79,13 @@ export default function QuestionsScreen() {
         <View style={styles.topBar}>
           <Pressable
             onPress={() => router.back()}
-            style={styles.backBtn}
+            style={styles.iconBtn}
             accessibilityRole="button"
             accessibilityLabel="Back"
           >
             <Ionicons name="chevron-back" size={20} color="#3A2E2A" />
           </Pressable>
-          <BrandMark size={26} />
-          <Text style={styles.topTitle}>Parent questions</Text>
+          <View style={styles.iconBtnSpacer} />
         </View>
 
         <FlatList
@@ -98,10 +96,22 @@ export default function QuestionsScreen() {
           showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.content}
           ListHeaderComponent={
-            <Text style={styles.lead}>
-              Real parent questions — each opens into clear sub topics — ages,
-              strategies, and next steps.
-            </Text>
+            <View style={styles.headerBlock}>
+              <View style={styles.headerRow}>
+                <Image source={coverBackground} style={styles.avatar} />
+                <View style={styles.headerCopy}>
+                  <Text style={styles.kicker}>Explore together</Text>
+                  <Text style={styles.title}>Parent questions</Text>
+                  <Text style={styles.meta}>
+                    Ages, strategies, and next steps
+                  </Text>
+                </View>
+              </View>
+              <Text style={styles.lead}>
+                Real parent questions — each opens into clear sub topics — ages,
+                strategies, and next steps.
+              </Text>
+            </View>
           }
           ListFooterComponent={<StageStrip />}
           refreshControl={
@@ -217,11 +227,11 @@ const styles = StyleSheet.create({
   topBar: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
+    justifyContent: "space-between",
     paddingHorizontal: spacing.md,
     paddingBottom: 8,
   },
-  backBtn: {
+  iconBtn: {
     width: 36,
     height: 36,
     borderRadius: 18,
@@ -231,18 +241,52 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "rgba(58,46,42,0.08)",
   },
-  topTitle: {
+  iconBtnSpacer: {
+    width: 36,
+    height: 36,
+  },
+  headerBlock: {
+    marginBottom: 14,
+    gap: 14,
+  },
+  headerRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
+  },
+  avatar: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    borderWidth: 2,
+    borderColor: "#fff",
+  },
+  headerCopy: {
     flex: 1,
-    color: "#3A2E2A",
+  },
+  kicker: {
+    color: "#6B625B",
+    fontFamily: fonts.medium,
+    fontSize: 13,
+  },
+  title: {
+    color: "#243044",
     fontFamily: fonts.extrabold,
-    fontSize: 18,
+    fontSize: 28,
+    letterSpacing: -0.5,
+    lineHeight: 32,
+  },
+  meta: {
+    color: "#6B625B",
+    fontFamily: fonts.semibold,
+    fontSize: 13,
+    marginTop: 2,
   },
   lead: {
     color: "#6B625B",
     fontFamily: fonts.semibold,
     fontSize: 15,
     lineHeight: 21,
-    marginBottom: 14,
   },
   content: {
     flexGrow: 1,

@@ -39,15 +39,13 @@ export default function QuestionScreen() {
         <View style={styles.topBar}>
           <Pressable
             onPress={() => router.back()}
-            style={styles.backBtn}
+            style={styles.iconBtn}
             accessibilityRole="button"
             accessibilityLabel="Back"
           >
             <Ionicons name="chevron-back" size={20} color="#3A2E2A" />
           </Pressable>
-          <Text style={styles.countLabel}>
-            {subtopics.length} {subtopics.length === 1 ? "subtopic" : "subtopics"}
-          </Text>
+          <View style={styles.iconBtnSpacer} />
         </View>
 
         <ScrollView
@@ -55,14 +53,22 @@ export default function QuestionScreen() {
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
         >
-          <Text style={styles.pageTitle}>
-            {looksLikeAges ? "Choose an age" : "Choose a topic"}
-          </Text>
-          <Text style={styles.pageSub}>
-            {looksLikeAges
-              ? "From early years to older children."
-              : "Ages, strategies, and next steps."}
-          </Text>
+          <View style={styles.headerRow}>
+            <Image source={coverBackground} style={styles.avatar} />
+            <View style={styles.headerCopy}>
+              <Text style={styles.kicker}>Your question</Text>
+              <Text style={styles.title}>
+                {looksLikeAges ? "Choose an age" : "Choose a topic"}
+              </Text>
+              <Text style={styles.meta}>
+                {subtopics.length}{" "}
+                {subtopics.length === 1 ? "subtopic" : "subtopics"}
+                {looksLikeAges
+                  ? " · From early years to older children"
+                  : " · Ages, strategies, and next steps"}
+              </Text>
+            </View>
+          </View>
 
           <LinearGradient
             colors={["#4FA3A0", "#3D8B88", "#2F6B63"]}
@@ -130,11 +136,11 @@ const styles = StyleSheet.create({
   topBar: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
+    justifyContent: "space-between",
     paddingHorizontal: spacing.md,
-    paddingBottom: 6,
+    paddingBottom: 8,
   },
-  backBtn: {
+  iconBtn: {
     width: 36,
     height: 36,
     borderRadius: 18,
@@ -144,10 +150,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "rgba(58,46,42,0.08)",
   },
-  countLabel: {
-    color: "#6B5A54",
-    fontFamily: fonts.medium,
-    fontSize: 13,
+  iconBtnSpacer: {
+    width: 36,
+    height: 36,
   },
   scroll: {
     flex: 1,
@@ -156,25 +161,44 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     paddingHorizontal: spacing.md,
     paddingBottom: 110,
+    gap: 14,
   },
-  pageTitle: {
-    color: "#3A2E2A",
+  headerRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
+  },
+  avatar: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    borderWidth: 2,
+    borderColor: "#fff",
+  },
+  headerCopy: {
+    flex: 1,
+  },
+  kicker: {
+    color: "#6B625B",
+    fontFamily: fonts.medium,
+    fontSize: 13,
+  },
+  title: {
+    color: "#243044",
     fontFamily: fonts.extrabold,
-    fontSize: 26,
-    letterSpacing: -0.4,
-    marginTop: 6,
-    marginBottom: 4,
+    fontSize: 28,
+    letterSpacing: -0.5,
+    lineHeight: 32,
   },
-  pageSub: {
+  meta: {
     color: "#6B625B",
     fontFamily: fonts.semibold,
-    fontSize: 15,
-    marginBottom: 16,
+    fontSize: 13,
+    marginTop: 2,
   },
   questionCard: {
     borderRadius: 22,
     padding: 18,
-    marginBottom: 18,
     overflow: "hidden",
   },
   questionChip: {

@@ -17,6 +17,7 @@ import { useFocusEffect } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { getNotes, saveNotes, type Note } from "@/lib/storage";
+import { BrandMark } from "@/components/BrandMark";
 import { Toast } from "@/components/Toast";
 import { coverBackground } from "@/constants/cover";
 import { fonts, spacing } from "@/constants/theme";
@@ -109,7 +110,7 @@ export default function NotesScreen() {
             style={styles.flex}
             behavior={Platform.OS === "ios" ? "padding" : undefined}
           >
-            <View style={styles.topBar}>
+            <View style={styles.detailTopBar}>
               <Pressable
                 onPress={() => setPanel("home")}
                 style={styles.backBtn}
@@ -118,21 +119,29 @@ export default function NotesScreen() {
               >
                 <Ionicons name="chevron-back" size={20} color="#3A2E2A" />
               </Pressable>
-              <Text style={styles.topTitle}>Write a note</Text>
+              <View style={styles.brandWrap}>
+                <BrandMark size={28} />
+              </View>
+              <View style={styles.topSpacer} />
             </View>
-            <ScrollView
-              style={styles.flex}
-              contentContainerStyle={styles.writeContent}
-              keyboardShouldPersistTaps="handled"
-              showsVerticalScrollIndicator={false}
-            >
+            <View style={styles.writeScreen}>
+              <View style={styles.headerRow}>
+                <Image source={coverBackground} style={styles.avatar} />
+                <View style={styles.headerCopy}>
+                  <Text style={styles.kicker}>Your space</Text>
+                  <Text style={styles.title}>Write a note</Text>
+                  <Text style={styles.subtitle}>
+                    Capture what matters to your family
+                  </Text>
+                </View>
+              </View>
               <View style={styles.notebook}>
                 <Text style={styles.prompt}>
                   Write down any questions you may have here, then think about
                   who to speak to.
                 </Text>
                 <View style={styles.paper}>
-                  {Array.from({ length: 7 }).map((_, i) => (
+                  {Array.from({ length: 14 }).map((_, i) => (
                     <View key={i} style={styles.line} />
                   ))}
                   <TextInput
@@ -156,11 +165,11 @@ export default function NotesScreen() {
               >
                 <Text style={styles.saveText}>Save note</Text>
               </Pressable>
-            </ScrollView>
+            </View>
           </KeyboardAvoidingView>
         ) : panel === "read" && openNote ? (
           <View style={styles.flex}>
-            <View style={styles.topBar}>
+            <View style={styles.detailTopBar}>
               <Pressable
                 onPress={() => {
                   setOpenId(null);
@@ -172,14 +181,26 @@ export default function NotesScreen() {
               >
                 <Ionicons name="chevron-back" size={20} color="#3A2E2A" />
               </Pressable>
-              <Text style={styles.topTitle}>Saved note</Text>
+              <View style={styles.brandWrap}>
+                <BrandMark size={28} />
+              </View>
+              <View style={styles.topSpacer} />
             </View>
             <ScrollView
               style={styles.flex}
               contentContainerStyle={styles.readContent}
               showsVerticalScrollIndicator={false}
             >
-              <Text style={styles.when}>{formatWhen(openNote.updatedAt)}</Text>
+              <View style={styles.headerRow}>
+                <Image source={coverBackground} style={styles.avatar} />
+                <View style={styles.headerCopy}>
+                  <Text style={styles.kicker}>Your space</Text>
+                  <Text style={styles.title}>Saved note</Text>
+                  <Text style={styles.subtitle}>
+                    {formatWhen(openNote.updatedAt)}
+                  </Text>
+                </View>
+              </View>
               <View style={styles.readCard}>
                 <Text style={styles.readBody}>{openNote.body}</Text>
               </View>
@@ -364,7 +385,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    borderRadius: 999,
+    borderRadius: 15,
     paddingHorizontal: 16,
     paddingVertical: 12,
   },
@@ -470,40 +491,49 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  topBar: {
+  detailTopBar: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
+    justifyContent: "space-between",
     paddingHorizontal: spacing.md,
     paddingBottom: 8,
   },
   backBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     backgroundColor: "#fff",
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
     borderColor: "rgba(58,46,42,0.08)",
   },
-  topTitle: {
-    flex: 1,
-    color: "#3A2E2A",
-    fontFamily: fonts.extrabold,
-    fontSize: 18,
+  brandWrap: {
+    backgroundColor: "#fff",
+    borderRadius: 999,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderWidth: 1,
+    borderColor: "rgba(58,46,42,0.08)",
   },
-  writeContent: {
+  topSpacer: {
+    width: 40,
+    height: 40,
+  },
+  writeScreen: {
+    flex: 1,
     paddingHorizontal: spacing.md,
     paddingBottom: 110,
     gap: 14,
   },
   notebook: {
+    flex: 1,
     backgroundColor: "#FFFEFA",
     borderRadius: 18,
     padding: spacing.md,
     borderWidth: 1,
     borderColor: "rgba(58,46,42,0.08)",
+    minHeight: 280,
   },
   prompt: {
     color: "#3A2E2A",
@@ -513,8 +543,9 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
   },
   paper: {
-    height: 7 * 28,
+    flex: 1,
     position: "relative",
+    overflow: "hidden",
   },
   line: {
     height: 28,
@@ -535,7 +566,7 @@ const styles = StyleSheet.create({
   },
   saveBtn: {
     backgroundColor: "#E86A5B",
-    borderRadius: 999,
+    borderRadius: 18,
     paddingVertical: 14,
     alignItems: "center",
   },
@@ -548,11 +579,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingBottom: 110,
     gap: 14,
-  },
-  when: {
-    color: "#C44758",
-    fontFamily: fonts.bold,
-    fontSize: 13,
   },
   readCard: {
     backgroundColor: "#FFFEFA",

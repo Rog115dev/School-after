@@ -91,12 +91,17 @@ export function HomeHeader({
   return (
     <View style={{ paddingHorizontal: pad, paddingBottom: 8 }}>
       <View style={styles.topRow}>
-        <Image source={coverBackground} style={styles.avatar} />
+        <View style={styles.avatarWrap}>
+          <Image source={coverBackground} style={styles.avatar} />
+          <View style={styles.statusDot} />
+        </View>
         <View style={styles.topCopy}>
           <Text style={styles.brandLine}>Speech & Language Essentials</Text>
           <Text style={styles.hello}>Hello, families</Text>
         </View>
-        <BrandMark size={28} />
+        <View style={styles.brandWrap}>
+          <BrandMark size={26} />
+        </View>
         <Pressable
           onPress={onNotify}
           hitSlop={8}
@@ -105,6 +110,7 @@ export function HomeHeader({
           accessibilityLabel="Notifications"
         >
           <Ionicons name="notifications-outline" size={18} color="#3A2E2A" />
+          <View style={styles.notifyBadge} />
         </Pressable>
       </View>
 
@@ -221,12 +227,13 @@ export function HomeHeader({
             ))}
           </View>
         </View>
-        <Image
-          pointerEvents="none"
-          source={require("../assets/top-tips-media.png")}
-          style={styles.tipMedia}
-          resizeMode="contain"
-        />
+        <View pointerEvents="none" style={styles.tipMediaWrap}>
+          <Image
+            source={require("../assets/top-tips-media.png")}
+            style={styles.tipMedia}
+            resizeMode="contain"
+          />
+        </View>
       </Pressable>
     </View>
   );
@@ -236,14 +243,36 @@ const styles = StyleSheet.create({
   topRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    gap: 10,
     marginBottom: 14,
     marginTop: 4,
   },
-  avatar: {
+  avatarWrap: {
     width: 48,
     height: 48,
     borderRadius: 24,
+    borderWidth: 4,
+    borderColor: "#fff",
+    backgroundColor: "#fff",
+    shadowColor: "#3A2E2A",
+    shadowOpacity: 0.12,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 3,
+  },
+  avatar: {
+    width: "100%",
+    height: "100%",
+    borderRadius: 20,
+  },
+  statusDot: {
+    position: "absolute",
+    right: -1,
+    bottom: -1,
+    width: 12,
+    height: 12,
+    borderRadius: 6,
+    backgroundColor: "#F0A07A",
     borderWidth: 2,
     borderColor: "#fff",
   },
@@ -252,16 +281,24 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   brandLine: {
-    color: "#8A7B72",
-    fontFamily: fonts.semibold,
-    fontSize: 12,
-    marginBottom: 2,
+    color: "#757575",
+    fontFamily: fonts.bold,
+    fontSize: 13,
+    marginBottom: 1,
   },
   hello: {
     color: "#3A2E2A",
-    fontFamily: fonts.extrabold,
-    fontSize: 20,
-    letterSpacing: -0.3,
+    fontFamily: fonts.bold,
+    fontSize: 17,
+    letterSpacing: -0.2,
+  },
+  brandWrap: {
+    backgroundColor: "#fff",
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderWidth: 1,
+    borderColor: "rgba(58,46,42,0.08)",
   },
   notifyBtn: {
     width: 40,
@@ -272,6 +309,17 @@ const styles = StyleSheet.create({
     borderColor: "rgba(58,46,42,0.12)",
     alignItems: "center",
     justifyContent: "center",
+  },
+  notifyBadge: {
+    position: "absolute",
+    top: 8,
+    right: 9,
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: "#E24B4A",
+    borderWidth: 1.5,
+    borderColor: "#fff",
   },
   heroWrap: {
     marginBottom: 16,
@@ -439,13 +487,13 @@ const styles = StyleSheet.create({
   tipsCard: {
     backgroundColor: "#D7EEE8",
     borderRadius: 16,
-    paddingVertical: 16,
+    paddingVertical: 14,
     paddingLeft: 16,
-    paddingRight: 10,
+    paddingRight: 4,
     marginBottom: 12,
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
+    gap: 4,
     overflow: "visible",
     shadowColor: "#3A2E2A",
     shadowOpacity: 0.06,
@@ -456,6 +504,7 @@ const styles = StyleSheet.create({
   tipsMain: {
     flex: 1,
     minWidth: 0,
+    paddingRight: 4,
   },
   featureTitle: {
     color: "#3A2E2A",
@@ -489,10 +538,17 @@ const styles = StyleSheet.create({
     fontFamily: fonts.bold,
     fontSize: 12,
   },
-  tipMedia: {
-    width: 118,
-    height: 140,
+  tipMediaWrap: {
+    width: 128,
+    height: 148,
     flexShrink: 0,
-    marginRight: -6,
+    marginRight: -10,
+    marginVertical: -10,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  tipMedia: {
+    width: 128,
+    height: 148,
   },
 });

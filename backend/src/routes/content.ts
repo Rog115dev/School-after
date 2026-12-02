@@ -3,7 +3,12 @@ import { z } from "zod";
 import { prisma } from "../prisma.js";
 import { requireAdmin } from "../middleware/auth.js";
 import { asObjectId } from "../objectId.js";
-import { videoUpload, videoUrlSchema } from "../upload.js";
+import {
+  pdfUpload,
+  resourceUrlSchema,
+  videoUpload,
+  videoUrlSchema,
+} from "../upload.js";
 
 export const contentRouter = Router();
 
@@ -17,6 +22,22 @@ contentRouter.post(
     }
     res.status(201).json({
       url: `/uploads/videos/${req.file.filename}`,
+      fileName: req.file.originalname,
+      size: req.file.size,
+    });
+  }
+);
+
+contentRouter.post(
+  "/uploads/pdf",
+  requireAdmin,
+  pdfUpload.single("pdf"),
+  (req, res) => {
+    if (!req.file) {
+      return res.status(400).json({ error: "Choose a PDF file to upload" });
+    }
+    res.status(201).json({
+      url: `/uploads/pdfs/${req.file.filename}`,
       fileName: req.file.originalname,
       size: req.file.size,
     });
@@ -211,6 +232,25 @@ contentRouter.post("/explanation-videos", requireAdmin, async (req, res) => {
   res.status(201).json(item);
 });
 
+contentRouter.put("/explanation-videos/:id", requireAdmin, async (req, res) => {
+  const schema = z.object({
+    title: z.string().min(1).optional(),
+    vimeoUrl: videoUrlSchema.optional(),
+    sortOrder: z.number().int().optional(),
+  });
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
+  try {
+    const item = await prisma.explanationVideo.update({
+      where: { id: req.params.id },
+      data: parsed.data,
+    });
+    res.json(item);
+  } catch {
+    res.status(404).json({ error: "Video not found" });
+  }
+});
+
 contentRouter.delete("/explanation-videos/:id", requireAdmin, async (req, res) => {
   await prisma.explanationVideo.delete({ where: { id: req.params.id } });
   res.json({ ok: true });
@@ -227,6 +267,25 @@ contentRouter.post("/scenario-videos", requireAdmin, async (req, res) => {
   if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
   const item = await prisma.scenarioVideo.create({ data: parsed.data });
   res.status(201).json(item);
+});
+
+contentRouter.put("/scenario-videos/:id", requireAdmin, async (req, res) => {
+  const schema = z.object({
+    title: z.string().min(1).optional(),
+    vimeoUrl: videoUrlSchema.optional(),
+    sortOrder: z.number().int().optional(),
+  });
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
+  try {
+    const item = await prisma.scenarioVideo.update({
+      where: { id: req.params.id },
+      data: parsed.data,
+    });
+    res.json(item);
+  } catch {
+    res.status(404).json({ error: "Video not found" });
+  }
 });
 
 contentRouter.delete("/scenario-videos/:id", requireAdmin, async (req, res) => {
@@ -247,6 +306,25 @@ contentRouter.post("/parent-challenges", requireAdmin, async (req, res) => {
   res.status(201).json(item);
 });
 
+contentRouter.put("/parent-challenges/:id", requireAdmin, async (req, res) => {
+  const schema = z.object({
+    title: z.string().min(1).optional(),
+    vimeoUrl: videoUrlSchema.optional(),
+    sortOrder: z.number().int().optional(),
+  });
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
+  try {
+    const item = await prisma.parentChallenge.update({
+      where: { id: req.params.id },
+      data: parsed.data,
+    });
+    res.json(item);
+  } catch {
+    res.status(404).json({ error: "Challenge not found" });
+  }
+});
+
 contentRouter.delete("/parent-challenges/:id", requireAdmin, async (req, res) => {
   await prisma.parentChallenge.delete({ where: { id: req.params.id } });
   res.json({ ok: true });
@@ -256,13 +334,32 @@ contentRouter.post("/links", requireAdmin, async (req, res) => {
   const schema = z.object({
     subtopicId: z.string(),
     title: z.string().min(1),
-    url: z.string().url(),
+    url: resourceUrlSchema,
     sortOrder: z.number().int().optional(),
   });
   const parsed = schema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
   const item = await prisma.resourceLink.create({ data: parsed.data });
   res.status(201).json(item);
+});
+
+contentRouter.put("/links/:id", requireAdmin, async (req, res) => {
+  const schema = z.object({
+    title: z.string().min(1).optional(),
+    url: resourceUrlSchema.optional(),
+    sortOrder: z.number().int().optional(),
+  });
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
+  try {
+    const item = await prisma.resourceLink.update({
+      where: { id: req.params.id },
+      data: parsed.data,
+    });
+    res.json(item);
+  } catch {
+    res.status(404).json({ error: "Link not found" });
+  }
 });
 
 contentRouter.delete("/links/:id", requireAdmin, async (req, res) => {
@@ -274,13 +371,32 @@ contentRouter.post("/pdfs", requireAdmin, async (req, res) => {
   const schema = z.object({
     subtopicId: z.string(),
     title: z.string().min(1),
-    url: z.string().url(),
+    url: resourceUrlSchema,
     sortOrder: z.number().int().optional(),
   });
   const parsed = schema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
   const item = await prisma.resourcePdf.create({ data: parsed.data });
   res.status(201).json(item);
+});
+
+contentRouter.put("/pdfs/:id", requireAdmin, async (req, res) => {
+  const schema = z.object({
+    title: z.string().min(1).optional(),
+    url: resourceUrlSchema.optional(),
+    sortOrder: z.number().int().optional(),
+  });
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
+  try {
+    const item = await prisma.resourcePdf.update({
+      where: { id: req.params.id },
+      data: parsed.data,
+    });
+    res.json(item);
+  } catch {
+    res.status(404).json({ error: "PDF not found" });
+  }
 });
 
 contentRouter.delete("/pdfs/:id", requireAdmin, async (req, res) => {
@@ -438,6 +554,8 @@ contentRouter.get("/top-tips", requireAdmin, async (_req, res) => {
 contentRouter.post("/top-tips", requireAdmin, async (req, res) => {
   const schema = z.object({
     title: z.string().min(1),
+    description: z.string().optional(),
+    highlightWord: z.string().optional(),
     vimeoUrl: videoUrlSchema,
     sortOrder: z.number().int().optional(),
     published: z.boolean().optional(),
@@ -451,6 +569,8 @@ contentRouter.post("/top-tips", requireAdmin, async (req, res) => {
 contentRouter.put("/top-tips/:id", requireAdmin, async (req, res) => {
   const schema = z.object({
     title: z.string().min(1).optional(),
+    description: z.string().optional(),
+    highlightWord: z.string().optional(),
     vimeoUrl: videoUrlSchema.optional(),
     sortOrder: z.number().int().optional(),
     published: z.boolean().optional(),

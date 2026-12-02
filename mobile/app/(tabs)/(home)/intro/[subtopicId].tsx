@@ -2,7 +2,6 @@ import { useCallback, useState } from "react";
 import {
   Image,
   ImageBackground,
-  Linking,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -24,6 +23,7 @@ import {
 import { Loading } from "@/components/ui";
 import { VimeoPlayer } from "@/components/VimeoPlayer";
 import { Toast } from "@/components/Toast";
+import { openResources } from "@/lib/openResources";
 import { coverBackground } from "@/constants/cover";
 import { fonts, spacing } from "@/constants/theme";
 
@@ -33,12 +33,17 @@ type SubtopicDetail = {
   description: string;
   question: { id: string; title: string };
   explanationVideos: Array<{ id: string; title: string; vimeoUrl: string }>;
+  scenarioVideos: Array<{ id: string; title: string; vimeoUrl: string }>;
   links: Array<{ id: string; title: string; url: string }>;
   pdfs: Array<{ id: string; title: string; url: string }>;
 };
 
 export default function IntroVideoScreen() {
-  const { subtopicId } = useLocalSearchParams<{ subtopicId: string }>();
+  const { subtopicId, kind } = useLocalSearchParams<{
+    subtopicId: string;
+    kind?: string;
+  }>();
+  const isScenario = kind === "scenario";
   const { session } = useSession();
   const router = useRouter();
   const { width } = useWindowDimensions();
@@ -72,14 +77,19 @@ export default function IntroVideoScreen() {
 
   if (loading || !data) return <Loading />;
 
-  const videos = data.explanationVideos;
+  const videos = isScenario ? data.scenarioVideos || [] : data.explanationVideos;
   const current = videos[index];
   const saved = favourites.some((f) => f.id === data.id);
   const headline =
-    current?.title?.trim() || "Everyday moments that build communication";
+    current?.title?.trim() ||
+    (isScenario
+      ? "A short story clip for this topic"
+      : "Everyday moments that build communication");
   const body =
     data.description?.trim() ||
-    "A short intro on what to notice — and what to try first.";
+    (isScenario
+      ? "Watch together, then talk about what you noticed."
+      : "A short intro on what to notice — and what to try first.");
 
   async function toggleFavourite() {
     const next = saved
@@ -147,7 +157,9 @@ export default function IntroVideoScreen() {
             <Image source={coverBackground} style={styles.avatar} />
             <View style={styles.headerCopy}>
               <Text style={styles.kicker}>Watch together</Text>
-              <Text style={styles.title}>Intro video</Text>
+              <Text style={styles.title}>
+                {isScenario ? "Story clips" : "Intro video"}
+              </Text>
               <Text style={styles.meta} numberOfLines={1}>
                 {data.title}
                 {videos.length > 1 ? ` · ${index + 1}/${videos.length}` : ""}
@@ -157,9 +169,13 @@ export default function IntroVideoScreen() {
 
           {!current ? (
             <View style={styles.emptyCard}>
-              <Text style={styles.emptyTitle}>No intro video yet</Text>
+              <Text style={styles.emptyTitle}>
+                {isScenario ? "No story clips yet" : "No intro video yet"}
+              </Text>
               <Text style={styles.emptyBody}>
-                This topic does not have a published intro video.
+                {isScenario
+                  ? "This topic does not have published story clips."
+                  : "This topic does not have a published intro video."}
               </Text>
             </View>
           ) : (
@@ -238,7 +254,7 @@ export default function IntroVideoScreen() {
           <View style={styles.actions}>
             <Pressable
               disabled={!data.pdfs.length}
-              onPress={() => data.pdfs[0] && Linking.openURL(data.pdfs[0].url)}
+              onPress={() => openResources(data.pdfs, "Download")}
               style={({ pressed }) => [
                 styles.actionBtn,
                 !data.pdfs.length && styles.disabled,
@@ -250,7 +266,7 @@ export default function IntroVideoScreen() {
             </Pressable>
             <Pressable
               disabled={!data.links.length}
-              onPress={() => data.links[0] && Linking.openURL(data.links[0].url)}
+              onPress={() => openResources(data.links, "Link")}
               style={({ pressed }) => [
                 styles.actionBtn,
                 !data.links.length && styles.disabled,

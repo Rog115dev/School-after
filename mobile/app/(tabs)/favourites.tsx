@@ -279,7 +279,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 8,
     backgroundColor: "#E86A5B",
-    borderRadius: 999,
+    borderRadius: 18,
     paddingHorizontal: 22,
     paddingVertical: 12,
   },

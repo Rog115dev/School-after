@@ -231,7 +231,8 @@ async function main() {
         subtopics: {
           create: question.topics.map((topic, index) => ({
             title: topic.title,
-            description: "",
+            description:
+              "Little steps that build connection and confidence for this topic.",
             sortOrder: index + 1,
             published: true,
           })),
@@ -249,6 +250,14 @@ async function main() {
           data: {
             subtopicId: subtopic.id,
             title: `Intro: ${topic.title}`,
+            vimeoUrl: clip(clipIndex++),
+            sortOrder: 1,
+          },
+        });
+        await prisma.scenarioVideo.create({
+          data: {
+            subtopicId: subtopic.id,
+            title: `Story clip: ${topic.title}`,
             vimeoUrl: clip(clipIndex++),
             sortOrder: 1,
           },
@@ -302,9 +311,30 @@ async function main() {
 
   await prisma.topTip.createMany({
     data: [
-      { title: "Get face to face", vimeoUrl: CLIPS[0], sortOrder: 1, published: true },
-      { title: "Follow their lead", vimeoUrl: CLIPS[1], sortOrder: 2, published: true },
-      { title: "Add one word", vimeoUrl: CLIPS[2], sortOrder: 3, published: true },
+      {
+        title: "Get face to face",
+        description: "Drop to their level so talking feels shared.",
+        highlightWord: "face",
+        vimeoUrl: CLIPS[0],
+        sortOrder: 1,
+        published: true,
+      },
+      {
+        title: "Follow their lead",
+        description: "Join their play — then gently stretch the moment.",
+        highlightWord: "lead",
+        vimeoUrl: CLIPS[1],
+        sortOrder: 2,
+        published: true,
+      },
+      {
+        title: "Add one word",
+        description: "Add one tiny new idea to what they already said.",
+        highlightWord: "word",
+        vimeoUrl: CLIPS[2],
+        sortOrder: 3,
+        published: true,
+      },
     ],
   });
 

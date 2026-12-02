@@ -21,11 +21,12 @@ function storyStatus(s: Story) {
   return s.published ? ("published" as const) : ("draft" as const);
 }
 
+const emptyForm = { title: "", description: "", vimeoUrl: "" };
+
 export function StoriesPage() {
   const [stories, setStories] = useState<Story[]>([]);
-  const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
-  const [vimeoUrl, setVimeoUrl] = useState("");
+  const [form, setForm] = useState(emptyForm);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [busy, setBusy] = useState(false);
@@ -40,31 +41,57 @@ export function StoriesPage() {
     load().catch((err) => setError(err.message));
   }, []);
 
-  async function onCreate(e: FormEvent) {
+  function openCreate() {
+    setEditingId(null);
+    setForm(emptyForm);
+    setAddOpen(true);
+  }
+
+  function openEdit(story: Story) {
+    setEditingId(story.id);
+    setForm({
+      title: story.title,
+      description: story.description || "",
+      vimeoUrl: story.vimeoUrl,
+    });
+    setAddOpen(true);
+  }
+
+  async function onSave(e: FormEvent) {
     e.preventDefault();
     setBusy(true);
     setError("");
     setSuccess("");
     try {
-      if (!vimeoUrl.trim()) throw new Error("Add a video link or upload a file");
-      await api("/api/content/stories", {
-        method: "POST",
-        body: JSON.stringify({
-          title: title.trim(),
-          description: description.trim(),
-          vimeoUrl: vimeoUrl.trim(),
-          sortOrder: stories.length + 1,
-          published: true,
-        }),
-      });
-      setTitle("");
-      setDescription("");
-      setVimeoUrl("");
+      if (!form.vimeoUrl.trim()) throw new Error("Add a video link or upload a file");
+      const body = {
+        title: form.title.trim(),
+        description: form.description.trim(),
+        vimeoUrl: form.vimeoUrl.trim(),
+      };
+      if (editingId) {
+        await api(`/api/content/stories/${editingId}`, {
+          method: "PUT",
+          body: JSON.stringify(body),
+        });
+        setSuccess("Story updated.");
+      } else {
+        await api("/api/content/stories", {
+          method: "POST",
+          body: JSON.stringify({
+            ...body,
+            sortOrder: stories.length + 1,
+            published: true,
+          }),
+        });
+        setSuccess("Story published to the mobile Stories list.");
+      }
+      setForm(emptyForm);
+      setEditingId(null);
       setAddOpen(false);
-      setSuccess("Story published to the mobile Stories list.");
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to add story");
+      setError(err instanceof Error ? err.message : "Failed to save story");
     } finally {
       setBusy(false);
     }
@@ -106,7 +133,7 @@ export function StoriesPage() {
               {published}/{stories.length}
             </strong>
           </div>
-          <button className="btn" type="button" onClick={() => setAddOpen((v) => !v)}>
+          <button className="btn" type="button" onClick={() => (addOpen ? setAddOpen(false) : openCreate())}>
             {addOpen ? "Close form" : "Add story"}
           </button>
         </div>
@@ -117,38 +144,54 @@ export function StoriesPage() {
 
       {addOpen ? (
         <div className="panel">
-          <h2 className="section-title">Add story video</h2>
-          <form className="stack" onSubmit={onCreate}>
+          <h2 className="section-title">{editingId ? "Edit story" : "Add story video"}</h2>
+          <form className="stack" onSubmit={onSave}>
             <div className="form-grid">
               <label>
                 Title
                 <input
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
+                  value={form.title}
+                  onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
                   required
                   placeholder="Sam waits for a turn"
                 />
               </label>
-              <VideoSourceField value={vimeoUrl} onChange={setVimeoUrl} />
+              <VideoSourceField
+                value={form.vimeoUrl}
+                onChange={(vimeoUrl) => setForm((f) => ({ ...f, vimeoUrl }))}
+              />
             </div>
             <label className="field-block">
               Description (optional)
               <textarea
                 className="text-area-prose"
                 rows={3}
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
+                value={form.description}
+                onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
                 placeholder="What parents will learn from this story…"
               />
             </label>
-            <div>
+            <div className="row-actions">
               <button
                 className="btn"
                 type="submit"
-                disabled={busy || !title.trim() || !vimeoUrl.trim()}
+                disabled={busy || !form.title.trim() || !form.vimeoUrl.trim()}
               >
-                {busy ? "Saving…" : "Publish story"}
+                {busy ? "Saving…" : editingId ? "Save changes" : "Publish story"}
               </button>
+              {editingId ? (
+                <button
+                  className="btn secondary"
+                  type="button"
+                  onClick={() => {
+                    setEditingId(null);
+                    setForm(emptyForm);
+                    setAddOpen(false);
+                  }}
+                >
+                  Cancel
+                </button>
+              ) : null}
             </div>
           </form>
         </div>
@@ -191,6 +234,9 @@ export function StoriesPage() {
                 <span className={`badge ${story.published ? "" : "draft"}`}>
                   {story.published ? "Published" : "Draft"}
                 </span>
+                <button className="btn secondary small" onClick={() => openEdit(story)}>
+                  Edit
+                </button>
                 <button className="btn secondary small" onClick={() => toggle(story)}>
                   {story.published ? "Unpublish" : "Publish"}
                 </button>

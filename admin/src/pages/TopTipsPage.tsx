@@ -7,23 +7,32 @@ import { useListControls } from "../hooks/useListControls";
 type Tip = {
   id: string;
   title: string;
+  description: string;
+  highlightWord: string;
   vimeoUrl: string;
   sortOrder: number;
   published: boolean;
 };
 
 function tipSearch(t: Tip) {
-  return `${t.title} ${t.vimeoUrl}`;
+  return `${t.title} ${t.description} ${t.highlightWord} ${t.vimeoUrl}`;
 }
 
 function tipStatus(t: Tip) {
   return t.published ? ("published" as const) : ("draft" as const);
 }
 
+const emptyForm = {
+  title: "",
+  description: "",
+  highlightWord: "",
+  vimeoUrl: "",
+};
+
 export function TopTipsPage() {
   const [tips, setTips] = useState<Tip[]>([]);
-  const [title, setTitle] = useState("");
-  const [vimeoUrl, setVimeoUrl] = useState("");
+  const [form, setForm] = useState(emptyForm);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [busy, setBusy] = useState(false);
@@ -38,29 +47,59 @@ export function TopTipsPage() {
     load().catch((err) => setError(err.message));
   }, []);
 
-  async function onCreate(e: FormEvent) {
+  function openCreate() {
+    setEditingId(null);
+    setForm(emptyForm);
+    setAddOpen(true);
+  }
+
+  function openEdit(tip: Tip) {
+    setEditingId(tip.id);
+    setForm({
+      title: tip.title,
+      description: tip.description || "",
+      highlightWord: tip.highlightWord || "",
+      vimeoUrl: tip.vimeoUrl,
+    });
+    setAddOpen(true);
+  }
+
+  async function onSave(e: FormEvent) {
     e.preventDefault();
     setBusy(true);
     setError("");
     setSuccess("");
     try {
-      if (!vimeoUrl.trim()) throw new Error("Add a video link or upload a file");
-      await api("/api/content/top-tips", {
-        method: "POST",
-        body: JSON.stringify({
-          title: title.trim(),
-          vimeoUrl: vimeoUrl.trim(),
-          sortOrder: tips.length + 1,
-          published: true,
-        }),
-      });
-      setTitle("");
-      setVimeoUrl("");
+      if (!form.vimeoUrl.trim()) throw new Error("Add a video link or upload a file");
+      const body = {
+        title: form.title.trim(),
+        description: form.description.trim(),
+        highlightWord: form.highlightWord.trim(),
+        vimeoUrl: form.vimeoUrl.trim(),
+      };
+      if (editingId) {
+        await api(`/api/content/top-tips/${editingId}`, {
+          method: "PUT",
+          body: JSON.stringify(body),
+        });
+        setSuccess("Tip updated.");
+      } else {
+        await api("/api/content/top-tips", {
+          method: "POST",
+          body: JSON.stringify({
+            ...body,
+            sortOrder: tips.length + 1,
+            published: true,
+          }),
+        });
+        setSuccess("Tip published to the mobile Top Tips list.");
+      }
+      setForm(emptyForm);
+      setEditingId(null);
       setAddOpen(false);
-      setSuccess("Tip published to the mobile Top Tips list.");
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to add tip");
+      setError(err instanceof Error ? err.message : "Failed to save tip");
     } finally {
       setBusy(false);
     }
@@ -93,7 +132,7 @@ export function TopTipsPage() {
       <div className="page-header">
         <div>
           <h1>Top Tips</h1>
-          <p>Short tip videos for the parent Top Tips tab.</p>
+          <p>Short tip videos, blurbs, and highlight words for the parent Top Tips tab.</p>
         </div>
         <div className="row-actions">
           <div className="stat-card mini-stat">
@@ -102,7 +141,7 @@ export function TopTipsPage() {
               {published}/{tips.length}
             </strong>
           </div>
-          <button className="btn" type="button" onClick={() => setAddOpen((v) => !v)}>
+          <button className="btn" type="button" onClick={() => (addOpen ? setAddOpen(false) : openCreate())}>
             {addOpen ? "Close form" : "Add tip"}
           </button>
         </div>
@@ -113,25 +152,63 @@ export function TopTipsPage() {
 
       {addOpen ? (
         <div className="panel">
-          <h2 className="section-title">Add tip</h2>
-          <form className="form-grid" onSubmit={onCreate}>
-            <label>
-              Title
-              <input
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                required
-                placeholder="Get face-to-face"
+          <h2 className="section-title">{editingId ? "Edit tip" : "Add tip"}</h2>
+          <form className="stack" onSubmit={onSave}>
+            <div className="form-grid">
+              <label>
+                Title
+                <input
+                  value={form.title}
+                  onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
+                  required
+                  placeholder="Get face-to-face"
+                />
+              </label>
+              <label>
+                Highlight word (optional)
+                <input
+                  value={form.highlightWord}
+                  onChange={(e) => setForm((f) => ({ ...f, highlightWord: e.target.value }))}
+                  placeholder="face"
+                />
+              </label>
+            </div>
+            <label className="field-block">
+              Short blurb for the tip card
+              <textarea
+                className="text-area-prose"
+                rows={3}
+                value={form.description}
+                onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
+                placeholder="Drop to their level so talking feels shared."
               />
             </label>
-            <VideoSourceField value={vimeoUrl} onChange={setVimeoUrl} />
-            <button
-              className="btn"
-              type="submit"
-              disabled={busy || !title.trim() || !vimeoUrl.trim()}
-            >
-              {busy ? "Saving…" : "Publish tip"}
-            </button>
+            <VideoSourceField
+              value={form.vimeoUrl}
+              onChange={(vimeoUrl) => setForm((f) => ({ ...f, vimeoUrl }))}
+            />
+            <div className="row-actions">
+              <button
+                className="btn"
+                type="submit"
+                disabled={busy || !form.title.trim() || !form.vimeoUrl.trim()}
+              >
+                {busy ? "Saving…" : editingId ? "Save changes" : "Publish tip"}
+              </button>
+              {editingId ? (
+                <button
+                  className="btn secondary"
+                  type="button"
+                  onClick={() => {
+                    setEditingId(null);
+                    setForm(emptyForm);
+                    setAddOpen(false);
+                  }}
+                >
+                  Cancel
+                </button>
+              ) : null}
+            </div>
           </form>
         </div>
       ) : null}
@@ -160,6 +237,16 @@ export function TopTipsPage() {
                 <strong>
                   {tip.sortOrder}. {tip.title}
                 </strong>
+                {tip.description ? (
+                  <div className="muted" style={{ marginTop: 4 }}>
+                    {tip.description}
+                  </div>
+                ) : null}
+                {tip.highlightWord ? (
+                  <div className="muted" style={{ marginTop: 4 }}>
+                    Highlight: {tip.highlightWord}
+                  </div>
+                ) : null}
                 <div className="muted" style={{ marginTop: 4 }}>
                   {tip.vimeoUrl}
                 </div>
@@ -168,6 +255,9 @@ export function TopTipsPage() {
                 <span className={`badge ${tip.published ? "" : "draft"}`}>
                   {tip.published ? "Published" : "Draft"}
                 </span>
+                <button className="btn secondary small" onClick={() => openEdit(tip)}>
+                  Edit
+                </button>
                 <button className="btn secondary small" onClick={() => toggle(tip)}>
                   {tip.published ? "Unpublish" : "Publish"}
                 </button>
