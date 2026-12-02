@@ -1,98 +1,106 @@
 import { Redirect, Tabs } from "expo-router";
-import { Platform, StyleSheet, View } from "react-native";
+import type { BottomTabBarProps } from "@react-navigation/bottom-tabs";
+import {
+  Platform,
+  Pressable,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useSession } from "@/context/SessionContext";
 import { Loading } from "@/components/ui";
 
-/** Figma active tab chip */
+/** Figma `Nav - Main` */
 const ACTIVE = "#F0A07A";
-const BAR = "#243044";
+const BAR = "#2F3A4A";
+const BAR_HEIGHT = 58;
+const CHIP = 42;
+const SIDE_INSET = 18;
+/** Distance from pill edge to first/last chip */
+const INNER_PAD_X = 48;
 
-function TabIcon({
-  focused,
-  name,
-  nameOutline,
-}: {
-  focused: boolean;
-  name: keyof typeof Ionicons.glyphMap;
-  nameOutline: keyof typeof Ionicons.glyphMap;
-}) {
+const TAB_META: Array<{
+  key: string;
+  label: string;
+  icon: keyof typeof Ionicons.glyphMap;
+}> = [
+  { key: "(home)", label: "Home", icon: "home-outline" },
+  { key: "favourites", label: "Favourites", icon: "star-outline" },
+  { key: "tips", label: "Top tips", icon: "book-outline" },
+  { key: "notes", label: "Notes", icon: "create-outline" },
+];
+
+function FloatingTabBar({ state, navigation }: BottomTabBarProps) {
+  const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const bottom = Math.max(insets.bottom, 12) + 4;
+  // Keep Figma proportion (~354 on 390) across phone widths
+  const barWidth = Math.min(width - SIDE_INSET * 2, Math.round(width * 0.908));
+
+  const visibleRoutes = state.routes.filter((route) =>
+    TAB_META.some((tab) => tab.key === route.name)
+  );
+
   return (
-    <View style={[styles.iconWrap, focused && styles.iconActive]}>
-      <Ionicons name={focused ? name : nameOutline} size={22} color="#fff" />
+    <View pointerEvents="box-none" style={[styles.barHost, { bottom }]}>
+      <View style={[styles.pill, { width: barWidth }]}>
+        <View style={styles.row}>
+          {visibleRoutes.map((route) => {
+            const meta = TAB_META.find((tab) => tab.key === route.name);
+            if (!meta) return null;
+            const routeIndex = state.routes.findIndex((r) => r.key === route.key);
+            const focused = state.index === routeIndex;
+
+            return (
+              <Pressable
+                key={route.key}
+                accessibilityRole="button"
+                accessibilityState={focused ? { selected: true } : {}}
+                accessibilityLabel={meta.label}
+                onPress={() => {
+                  const event = navigation.emit({
+                    type: "tabPress",
+                    target: route.key,
+                    canPreventDefault: true,
+                  });
+                  if (event.defaultPrevented) return;
+                  if (route.name === "(home)") {
+                    navigation.navigate("(home)", { screen: "index" });
+                    return;
+                  }
+                  if (!focused) navigation.navigate(route.name);
+                }}
+                style={[styles.chip, focused && styles.chipActive]}
+              >
+                <Ionicons name={meta.icon} size={22} color="#FFFFFF" />
+              </Pressable>
+            );
+          })}
+        </View>
+      </View>
     </View>
   );
 }
 
 export default function TabsLayout() {
   const { session, loading } = useSession();
-  const insets = useSafeAreaInsets();
   if (loading) return <Loading />;
   if (!session) return <Redirect href="/" />;
 
-  // Figma: floating pill with ~12–16px above home indicator
-  const bottomPad = Math.max(insets.bottom, 14);
-
   return (
     <Tabs
+      tabBar={(props) => <FloatingTabBar {...props} />}
       screenOptions={{
         headerShown: false,
         tabBarShowLabel: false,
-        tabBarActiveTintColor: "#FFFFFF",
-        tabBarInactiveTintColor: "rgba(255,255,255,0.85)",
-        tabBarStyle: [
-          styles.tabBar,
-          {
-            bottom: bottomPad,
-            backgroundColor: BAR,
-          },
-        ],
-        tabBarItemStyle: styles.tabItem,
       }}
     >
-      <Tabs.Screen
-        name="(home)"
-        options={{
-          title: "Home",
-          tabBarIcon: ({ focused }) => (
-            <TabIcon focused={focused} name="home" nameOutline="home-outline" />
-          ),
-        }}
-        listeners={({ navigation }) => ({
-          tabPress: (e) => {
-            e.preventDefault();
-            navigation.navigate("(home)", { screen: "index" });
-          },
-        })}
-      />
-      <Tabs.Screen
-        name="favourites"
-        options={{
-          title: "Favourites",
-          tabBarIcon: ({ focused }) => (
-            <TabIcon focused={focused} name="star" nameOutline="star-outline" />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="tips"
-        options={{
-          title: "Top tips",
-          tabBarIcon: ({ focused }) => (
-            <TabIcon focused={focused} name="book" nameOutline="book-outline" />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="notes"
-        options={{
-          title: "Notes",
-          tabBarIcon: ({ focused }) => (
-            <TabIcon focused={focused} name="create" nameOutline="create-outline" />
-          ),
-        }}
-      />
+      <Tabs.Screen name="(home)" options={{ title: "Home" }} />
+      <Tabs.Screen name="favourites" options={{ title: "Favourites" }} />
+      <Tabs.Screen name="tips" options={{ title: "Top tips" }} />
+      <Tabs.Screen name="notes" options={{ title: "Notes" }} />
       <Tabs.Screen
         name="tip/[id]"
         options={{
@@ -119,54 +127,49 @@ export default function TabsLayout() {
 }
 
 const styles = StyleSheet.create({
-  tabBar: {
+  barHost: {
     position: "absolute",
-    // ~344 content width on 390 artboard → ~23px side inset
-    left: 23,
-    right: 23,
-    // Figma: 8px padding around 42px chips → 58px tall
-    height: 58,
-    borderRadius: 29,
-    borderTopWidth: 0,
-    borderTopColor: "transparent",
-    // allow active peach glow to show outside the chip
-    overflow: "visible",
-    elevation: 0,
-    paddingHorizontal: 20,
-    paddingTop: 0,
-    paddingBottom: 0,
-    marginHorizontal: 18,
+    left: 0,
+    right: 0,
+    alignItems: "center",
+  },
+  pill: {
+    height: BAR_HEIGHT,
+    borderRadius: BAR_HEIGHT / 2,
+    backgroundColor: BAR,
+    paddingHorizontal: INNER_PAD_X,
+    justifyContent: "center",
     ...Platform.select({
       ios: {
-        shadowColor: "#1B2430",
-        shadowOpacity: 0.3,
-        shadowRadius: 16,
-        shadowOffset: { width: 0, height: 8 },
+        shadowColor: BAR,
+        shadowOpacity: 0.28,
+        shadowRadius: 28,
+        shadowOffset: { width: 0, height: 12 },
       },
       android: {
-        elevation: 10,
+        elevation: 14,
       },
       default: {},
     }),
   },
-  tabItem: {
-    height: 58,
-    justifyContent: "center",
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
   },
-  iconWrap: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
+  chip: {
+    width: CHIP,
+    height: CHIP,
+    borderRadius: CHIP / 2,
     alignItems: "center",
     justifyContent: "center",
   },
-  iconActive: {
+  chipActive: {
     backgroundColor: ACTIVE,
-    // Figma: drop shadow 0 / 6 / 14 @ #F0A07A 45%
     shadowColor: ACTIVE,
     shadowOpacity: 0.45,
     shadowRadius: 14,
     shadowOffset: { width: 0, height: 6 },
-    elevation: 6,
+    elevation: 8,
   },
 });
