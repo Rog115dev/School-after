@@ -207,6 +207,7 @@ export default function TryHomeScreen() {
               onPress={() => openResources(data.pdfs, "Download")}
               style={({ pressed }) => [
                 styles.actionBtn,
+                styles.downloadBtn,
                 !data.pdfs.length && styles.disabled,
                 pressed && data.pdfs.length ? { opacity: 0.92 } : null,
               ]}
@@ -377,6 +378,9 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     borderWidth: 1,
     borderColor: "rgba(58,46,42,0.08)",
+  },
+  downloadBtn: {
+    backgroundColor: "#FFF3EC",
   },
   actionText: {
     color: "#243044",
