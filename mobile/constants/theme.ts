@@ -47,6 +47,8 @@ export const spacing = {
   md: 16,
   lg: 24,
   xl: 32,
+  /** Extra breath below the status-bar / notch safe area */
+  screenTop: 12,
 };
 
 export const radii = {

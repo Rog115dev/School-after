@@ -20,7 +20,7 @@ import Animated, {
 import { LoopingHeroVideo } from "@/components/LoopingHeroVideo";
 import { BrandMark } from "@/components/BrandMark";
 import { coverBackground, coverQuestion } from "@/constants/cover";
-import { fonts } from "@/constants/theme";
+import { fonts, spacing } from "@/constants/theme";
 
 /** How long each question slide stays on screen (progress timeline). */
 const SLIDE_DURATION_MS = 5000;
@@ -245,7 +245,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 10,
     marginBottom: 14,
-    marginTop: 4,
+    marginTop: spacing.screenTop,
   },
   avatarWrap: {
     width: 48,

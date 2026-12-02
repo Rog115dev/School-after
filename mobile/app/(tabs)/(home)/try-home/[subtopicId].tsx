@@ -266,7 +266,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     paddingHorizontal: spacing.md,
-    paddingBottom: 8,
+    paddingTop: spacing.screenTop,
+    paddingBottom: 10,
   },
   brandWrap: {
     backgroundColor: "#fff",

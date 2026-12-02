@@ -205,7 +205,7 @@ const styles = StyleSheet.create({
   },
   header: {
     marginBottom: 4,
-    paddingTop: 4,
+    paddingTop: spacing.screenTop,
   },
   headerRow: {
     flexDirection: "row",

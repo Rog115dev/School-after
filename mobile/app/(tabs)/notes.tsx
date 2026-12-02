@@ -340,7 +340,7 @@ const styles = StyleSheet.create({
     gap: 14,
   },
   header: {
-    paddingTop: 4,
+    paddingTop: spacing.screenTop,
   },
   headerRow: {
     flexDirection: "row",
@@ -496,7 +496,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     paddingHorizontal: spacing.md,
-    paddingBottom: 8,
+    paddingTop: spacing.screenTop,
+    paddingBottom: 10,
   },
   backBtn: {
     width: 40,
