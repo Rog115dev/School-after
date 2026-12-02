@@ -9,19 +9,19 @@ import {
 } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import { LinearGradient } from "expo-linear-gradient";
-import { useFocusEffect } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { api, trackEvent } from "@/lib/api";
-import { useSession } from "@/context/SessionContext";
+import { api } from "@/lib/api";
 import {
   getFavourites,
   saveFavourites,
   type Favourite,
 } from "@/lib/storage";
+import { tipBlurb, tipHighlight } from "@/lib/tipCopy";
 import { Empty, Loading } from "@/components/ui";
-import { ResourceModal } from "@/components/ResourceModal";
 import { Toast } from "@/components/Toast";
+import { coverBackground } from "@/constants/cover";
 import { fonts, spacing } from "@/constants/theme";
 
 type Tip = {
@@ -32,12 +32,29 @@ type Tip = {
 
 const tipMedia = require("../../assets/top-tips-media.png");
 
+function TitleWithHighlight({ title }: { title: string }) {
+  const highlight = tipHighlight(title);
+  const idx = title.toLowerCase().lastIndexOf(highlight.toLowerCase());
+  if (idx < 0) {
+    return <Text style={styles.cardTitle}>{title}</Text>;
+  }
+  const before = title.slice(0, idx);
+  const match = title.slice(idx, idx + highlight.length);
+  const after = title.slice(idx + highlight.length);
+  return (
+    <Text style={styles.cardTitle}>
+      {before}
+      <Text style={styles.cardTitleMark}>{match}</Text>
+      {after}
+    </Text>
+  );
+}
+
 export default function TipsScreen() {
-  const { session } = useSession();
+  const router = useRouter();
   const [tips, setTips] = useState<Tip[]>([]);
   const [favourites, setFavourites] = useState<Favourite[]>([]);
   const [loading, setLoading] = useState(true);
-  const [active, setActive] = useState<Tip | null>(null);
   const [toast, setToast] = useState("");
 
   useFocusEffect(
@@ -90,12 +107,16 @@ export default function TipsScreen() {
           ListHeaderComponent={
             <View style={styles.header}>
               <View style={styles.headerRow}>
-                <Image source={tipMedia} style={styles.heroMedia} resizeMode="cover" />
+                <Image
+                  source={tipMedia}
+                  style={styles.heroMedia}
+                  resizeMode="cover"
+                />
                 <View style={styles.headerCopy}>
-                  <Text style={styles.kicker}>Everyday wins</Text>
+                  <Text style={styles.kicker}>For everyday moments</Text>
                   <Text style={styles.title}>Top tips</Text>
                   <Text style={styles.subtitle}>
-                    Short videos you can use today
+                    Short videos — so strategies don't get lost
                   </Text>
                 </View>
               </View>
@@ -108,11 +129,10 @@ export default function TipsScreen() {
               ) : null}
             </View>
           }
-          ListEmptyComponent={
-            <Empty text="No tips published yet." />
-          }
+          ListEmptyComponent={<Empty text="No tips published yet." />}
           renderItem={({ item, index }) => {
             const saved = favourites.some((f) => f.id === item.id);
+            const blurb = tipBlurb(item.title);
             return (
               <Animated.View
                 entering={FadeInDown.delay(Math.min(index, 8) * 40).duration(
@@ -123,61 +143,51 @@ export default function TipsScreen() {
                   <Pressable
                     style={({ pressed }) => [
                       styles.cardMain,
-                      pressed && { opacity: 0.9 },
+                      pressed && { opacity: 0.94 },
                     ]}
-                    onPress={() => {
-                      trackEvent("video_play", session?.schoolId, {
-                        tipId: item.id,
-                        title: item.title,
-                      });
-                      setActive(item);
-                    }}
+                    onPress={() => router.push(`/(tabs)/tip/${item.id}`)}
                     accessibilityRole="button"
-                    accessibilityLabel={`Watch ${item.title}`}
+                    accessibilityLabel={`Open ${item.title}`}
                   >
-                    <View style={styles.iconWrap}>
-                      <Ionicons name="bulb" size={22} color="#fff" />
-                    </View>
-                    <View style={styles.cardCopy}>
-                      <Text style={styles.cardKind}>Watch tip</Text>
-                      <Text style={styles.cardTitle} numberOfLines={2}>
-                        {item.title}
-                      </Text>
-                      <Text style={styles.cardMeta}>Tap to watch</Text>
+                    <TitleWithHighlight title={item.title} />
+                    <Text style={styles.cardBlurb} numberOfLines={2}>
+                      {blurb}
+                    </Text>
+                    <View style={styles.startChip}>
+                      <Text style={styles.startText}>Start</Text>
+                      <Ionicons name="play" size={12} color="#fff" />
                     </View>
                   </Pressable>
-                  <Pressable
-                    hitSlop={10}
-                    onPress={() => toggleFavourite(item)}
-                    style={styles.starBtn}
-                    accessibilityRole="button"
-                    accessibilityLabel={
-                      saved ? "Remove from favourites" : "Save tip"
-                    }
-                  >
-                    <Ionicons
-                      name={saved ? "star" : "star-outline"}
-                      size={18}
-                      color={saved ? "#F0A07A" : "#6B625B"}
-                    />
-                  </Pressable>
+                  <View style={styles.cardSide}>
+                    <View style={styles.thumbWrap}>
+                      <Image
+                        source={coverBackground}
+                        style={styles.thumb}
+                        resizeMode="cover"
+                      />
+                    </View>
+                    <Pressable
+                      hitSlop={10}
+                      onPress={() => toggleFavourite(item)}
+                      style={styles.starBtn}
+                      accessibilityRole="button"
+                      accessibilityLabel={
+                        saved ? "Remove from favourites" : "Save tip"
+                      }
+                    >
+                      <Ionicons
+                        name={saved ? "star" : "star-outline"}
+                        size={16}
+                        color={saved ? "#F0A07A" : "#6B625B"}
+                      />
+                    </Pressable>
+                  </View>
                 </View>
               </Animated.View>
             );
           }}
         />
       </SafeAreaView>
-
-      <ResourceModal
-        open={!!active}
-        title={active?.title || "Top Tip"}
-        items={
-          active
-            ? [{ id: active.id, title: active.title, vimeoUrl: active.vimeoUrl }]
-            : []
-        }
-        onClose={() => setActive(null)}
-      />
       <Toast message={toast} visible={!!toast} onHide={() => setToast("")} />
     </View>
   );
@@ -215,10 +225,9 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   kicker: {
-    color: "#C44758",
+    color: "#2F6F62",
     fontFamily: fonts.semibold,
     fontSize: 13,
-    fontStyle: "italic",
     marginBottom: 2,
   },
   title: {
@@ -233,6 +242,7 @@ const styles = StyleSheet.create({
     fontFamily: fonts.semibold,
     fontSize: 15,
     marginTop: 2,
+    lineHeight: 20,
   },
   count: {
     color: "#C44758",
@@ -243,61 +253,85 @@ const styles = StyleSheet.create({
   card: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    gap: 12,
     backgroundColor: "#FFFFFF",
-    borderRadius: 16,
+    borderRadius: 20,
     paddingVertical: 14,
-    paddingLeft: 14,
-    paddingRight: 10,
-    borderWidth: 1,
-    borderColor: "rgba(58,46,42,0.06)",
+    paddingLeft: 16,
+    paddingRight: 12,
+    borderWidth: 1.5,
+    borderColor: "rgba(58,46,42,0.08)",
     shadowColor: "#243044",
     shadowOpacity: 0.05,
     shadowRadius: 10,
     shadowOffset: { width: 0, height: 4 },
     elevation: 2,
+    minHeight: 108,
   },
   cardMain: {
     flex: 1,
-    flexDirection: "row",
+    gap: 6,
+  },
+  cardSide: {
     alignItems: "center",
-    gap: 12,
-  },
-  iconWrap: {
-    width: 48,
-    height: 48,
-    borderRadius: 16,
-    backgroundColor: "#E6B422",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  cardCopy: {
-    flex: 1,
-    gap: 2,
-  },
-  cardKind: {
-    color: "#C44758",
-    fontFamily: fonts.bold,
-    fontSize: 11,
+    gap: 8,
   },
   cardTitle: {
-    color: "#243044",
+    color: "#3A2E2A",
     fontFamily: fonts.extrabold,
-    fontSize: 16,
-    lineHeight: 21,
+    fontSize: 17,
+    lineHeight: 22,
   },
-  cardMeta: {
-    color: "#6B625B",
+  cardTitleMark: {
+    color: "#047857",
+    textDecorationLine: "underline",
+    textDecorationColor: "rgba(4,120,87,0.35)",
+  },
+  cardBlurb: {
+    color: "#6B5A54",
     fontFamily: fonts.semibold,
     fontSize: 13,
-    marginTop: 2,
+    lineHeight: 18,
+  },
+  startChip: {
+    alignSelf: "flex-start",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: "#E85D6B",
+    borderRadius: 999,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    marginTop: 4,
+  },
+  startText: {
+    color: "#fff",
+    fontFamily: fonts.extrabold,
+    fontSize: 13,
   },
   starBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
     backgroundColor: "#F3EEE9",
     alignItems: "center",
     justifyContent: "center",
+  },
+  thumbWrap: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    borderWidth: 3,
+    borderColor: "#fff",
+    overflow: "hidden",
+    shadowColor: "#243044",
+    shadowOpacity: 0.08,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 2,
+  },
+  thumb: {
+    width: "100%",
+    height: "100%",
   },
 });

@@ -94,6 +94,13 @@ export default function TabsLayout() {
         }}
       />
       <Tabs.Screen
+        name="tip/[id]"
+        options={{
+          href: null,
+          title: "Tip",
+        }}
+      />
+      <Tabs.Screen
         name="stories"
         options={{
           href: null,
