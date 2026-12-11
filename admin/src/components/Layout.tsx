@@ -2,13 +2,15 @@ import { useEffect, useMemo, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../auth";
 
-const overview = [{ to: "/", label: "Usage", end: true, icon: "home" }];
-const content = [
+type NavItem = { to: string; label: string; icon: string; end?: boolean };
+
+const overview: NavItem[] = [{ to: "/", label: "Usage", end: true, icon: "home" }];
+const content: NavItem[] = [
   { to: "/content", label: "Questions", icon: "doc" },
   { to: "/stories", label: "Stories", icon: "book" },
   { to: "/top-tips", label: "Top Tips", icon: "bulb" },
 ];
-const access = [{ to: "/schools", label: "Schools & codes", icon: "school" }];
+const access: NavItem[] = [{ to: "/schools", label: "Schools & codes", icon: "school" }];
 
 const titles: Record<string, string> = {
   "/": "Usage",
