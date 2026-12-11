@@ -13,6 +13,20 @@
   </head>
   <body>
     <div id="root"></div>
+    <script>
+      window.addEventListener("error", function (e) {
+        var el = document.getElementById("root");
+        if (!el || el.childElementCount) return;
+        el.innerHTML =
+          '<pre style="padding:24px;color:#b00020;font:14px/1.4 monospace;white-space:pre-wrap">' +
+          String(e.message || "Script error") +
+          "\n" +
+          String(e.filename || "") +
+          ":" +
+          String(e.lineno || "") +
+          "</pre>";
+      });
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
