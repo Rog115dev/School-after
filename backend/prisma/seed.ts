@@ -172,40 +172,93 @@ function mythItems(title: string) {
   }));
 }
 
+/** Prisma MongoDB `upsert` needs a replica set; use find+create/update instead. */
+async function ensureAdminUser(data: {
+  email: string;
+  passwordHash: string;
+  name: string;
+  role?: string;
+  updateExisting?: boolean;
+}) {
+  const email = data.email.toLowerCase();
+  const existing = await prisma.adminUser.findUnique({ where: { email } });
+  if (existing) {
+    if (data.updateExisting !== false) {
+      await prisma.adminUser.update({
+        where: { email },
+        data: {
+          passwordHash: data.passwordHash,
+          name: data.name,
+          role: data.role || "admin",
+        },
+      });
+    }
+    return existing;
+  }
+  return prisma.adminUser.create({
+    data: {
+      email,
+      passwordHash: data.passwordHash,
+      name: data.name,
+      role: data.role || "admin",
+    },
+  });
+}
+
+async function ensureSchool(data: {
+  code: string;
+  name: string;
+  expiresAt: Date;
+  active?: boolean;
+}) {
+  const existing = await prisma.school.findUnique({ where: { code: data.code } });
+  if (existing) {
+    return prisma.school.update({
+      where: { code: data.code },
+      data: {
+        name: data.name,
+        expiresAt: data.expiresAt,
+        active: data.active ?? true,
+      },
+    });
+  }
+  return prisma.school.create({
+    data: {
+      code: data.code,
+      name: data.name,
+      expiresAt: data.expiresAt,
+      active: data.active ?? true,
+    },
+  });
+}
+
 async function main() {
   const email = (process.env.ADMIN_EMAIL || "admin@outschool.local").toLowerCase();
   const password = process.env.ADMIN_PASSWORD || "admin123";
   const passwordHash = await bcrypt.hash(password, 10);
 
-  await prisma.adminUser.upsert({
-    where: { email },
-    update: { passwordHash, name: "Sandy Admin", role: "admin" },
-    create: { email, passwordHash, name: "Sandy Admin", role: "admin" },
+  await ensureAdminUser({
+    email,
+    passwordHash,
+    name: "Sandy Admin",
+    updateExisting: true,
   });
 
-  await prisma.adminUser.upsert({
-    where: { email: "daniel@outschool.local" },
-    update: {},
-    create: {
-      email: "daniel@outschool.local",
-      passwordHash: await bcrypt.hash("admin123", 10),
-      name: "Daniel",
-      role: "admin",
-    },
+  await ensureAdminUser({
+    email: "daniel@outschool.local",
+    passwordHash: await bcrypt.hash("admin123", 10),
+    name: "Daniel",
+    updateExisting: false,
   });
 
   const expiry = new Date();
   expiry.setFullYear(expiry.getFullYear() + 1);
 
-  const school = await prisma.school.upsert({
-    where: { code: "DEMO2026" },
-    update: { name: "Demo Primary School", expiresAt: expiry, active: true },
-    create: {
-      name: "Demo Primary School",
-      code: "DEMO2026",
-      expiresAt: expiry,
-      active: true,
-    },
+  const school = await ensureSchool({
+    code: "DEMO2026",
+    name: "Demo Primary School",
+    expiresAt: expiry,
+    active: true,
   });
 
   await prisma.mythFactItem.deleteMany();
