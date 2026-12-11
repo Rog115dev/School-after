@@ -1,4 +1,22 @@
-const API_BASE = import.meta.env.VITE_API_URL || "http://23.27.186.171:4111";
+function resolveApiBase() {
+  const fromEnv = (import.meta.env.VITE_API_URL ?? "").trim().replace(/\/$/, "");
+  if (fromEnv) return fromEnv;
+
+  // Vite `npm run dev`: same-origin so `/api` hits the proxy in vite.config.ts.
+  if (import.meta.env.DEV) return "";
+
+  // Static build without env: assume API on same host, port 4100.
+  if (typeof window !== "undefined") {
+    const { protocol, hostname } = window.location;
+    if (hostname === "localhost" || hostname === "127.0.0.1") {
+      return `${protocol}//${hostname}:4100`;
+    }
+    return `${protocol}//${hostname}:4100`;
+  }
+  return "";
+}
+
+const API_BASE = resolveApiBase();
 
 export function getToken() {
   return localStorage.getItem("outschool_admin_token");
