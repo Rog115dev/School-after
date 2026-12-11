@@ -14,7 +14,8 @@
     "dev:mobile": "npm run start --workspace=mobile",
     "db:push": "npm run db:push --workspace=backend",
     "db:seed": "npm run db:seed --workspace=backend",
-    "setup": "npm install && npm run db:push && npm run db:seed"
+    "db:replica": "npm run db:replica --workspace=backend",
+    "setup": "npm install && npm run db:replica && npm run db:push && npm run db:seed"
   },
   "overrides": {
     "react": "19.0.0",
