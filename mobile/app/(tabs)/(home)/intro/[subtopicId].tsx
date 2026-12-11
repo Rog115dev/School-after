@@ -24,6 +24,7 @@ import { Loading } from "@/components/ui";
 import { VimeoPlayer } from "@/components/VimeoPlayer";
 import { Toast } from "@/components/Toast";
 import { BrandMark } from "@/components/BrandMark";
+import { PressScale } from "@/components/PressScale";
 import { openResources } from "@/lib/openResources";
 import { coverBackground } from "@/constants/cover";
 import { fonts, spacing } from "@/constants/theme";
@@ -256,19 +257,19 @@ export default function IntroVideoScreen() {
           )}
 
           <View style={styles.actions}>
-            <Pressable
+            <PressScale
+              haptic
               disabled={!data.pdfs.length}
               onPress={() => openResources(data.pdfs, "Download")}
-              style={({ pressed }) => [
+              style={[
                 styles.actionBtn,
                 styles.downloadBtn,
-                !data.pdfs.length && styles.disabled,
-                pressed && data.pdfs.length ? { opacity: 0.92 } : null,
+                !data.pdfs.length ? styles.disabled : null,
               ]}
             >
               <Ionicons name="download-outline" size={18} color="#243044" />
               <Text style={styles.actionText}>Download</Text>
-            </Pressable>
+            </PressScale>
             <Pressable
               disabled={!data.links.length}
               onPress={() => openResources(data.links, "Link")}

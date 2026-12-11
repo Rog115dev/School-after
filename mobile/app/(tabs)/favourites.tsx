@@ -14,6 +14,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { api } from "@/lib/api";
 import { getFavourites, type Favourite } from "@/lib/storage";
+import { PressScale } from "@/components/PressScale";
 import { coverBackground } from "@/constants/cover";
 import { fonts, spacing } from "@/constants/theme";
 
@@ -74,26 +75,23 @@ export default function FavouritesScreen() {
               <Text style={styles.emptyBody}>
                 Tap the star on a topic to keep it close for later.
               </Text>
-              <Pressable
-                accessibilityRole="button"
+              <PressScale
+                haptic
                 accessibilityLabel="Browse questions"
                 onPress={() => router.push("/(tabs)/(home)/questions")}
-                style={({ pressed }) => [
-                  styles.browseBtn,
-                  pressed && { opacity: 0.9 },
-                ]}
+                style={styles.browseBtn}
               >
                 <Ionicons name="chatbubble-ellipses" size={16} color="#fff" />
                 <Text style={styles.browseText}>Browse questions</Text>
-              </Pressable>
+              </PressScale>
             </View>
           }
           renderItem={({ item, index }) => (
             <Animated.View
               entering={FadeInDown.delay(Math.min(index, 8) * 40).duration(280)}
             >
-              <Pressable
-                accessibilityRole="button"
+              <PressScale
+                haptic
                 accessibilityLabel={item.title}
                 onPress={async () => {
                   if (item.kind === "subtopic") {
@@ -128,10 +126,7 @@ export default function FavouritesScreen() {
                     }
                   }
                 }}
-                style={({ pressed }) => [
-                  styles.card,
-                  pressed && { opacity: 0.94 },
-                ]}
+                style={styles.card}
               >
                 <Image source={coverBackground} style={styles.thumb} />
                 <View style={styles.cardCopy}>
@@ -154,7 +149,7 @@ export default function FavouritesScreen() {
                 <View style={styles.chevron}>
                   <Ionicons name="chevron-forward" size={16} color="#6B625B" />
                 </View>
-              </Pressable>
+              </PressScale>
             </Animated.View>
           )}
         />

@@ -19,6 +19,7 @@ import {
   type Favourite,
 } from "@/lib/storage";
 import { BrandMark } from "@/components/BrandMark";
+import { PressScale } from "@/components/PressScale";
 import { Loading } from "@/components/ui";
 import { Toast } from "@/components/Toast";
 import { coverBackground } from "@/constants/cover";
@@ -442,34 +443,28 @@ export default function MythGameScreen() {
             </View>
 
             <View style={styles.answerRow}>
-              <Pressable
+              <PressScale
+                haptic
                 onPress={() => answer(true)}
-                style={({ pressed }) => [
-                  styles.mythBtn,
-                  pressed && { opacity: 0.92 },
-                ]}
-                accessibilityRole="button"
+                style={styles.mythBtn}
                 accessibilityLabel="Myth"
               >
                 <View style={styles.answerIcon}>
                   <Ionicons name="close" size={18} color="#E86A5B" />
                 </View>
                 <Text style={styles.answerText}>Myth</Text>
-              </Pressable>
-              <Pressable
+              </PressScale>
+              <PressScale
+                haptic
                 onPress={() => answer(false)}
-                style={({ pressed }) => [
-                  styles.factBtn,
-                  pressed && { opacity: 0.92 },
-                ]}
-                accessibilityRole="button"
+                style={styles.factBtn}
                 accessibilityLabel="Fact"
               >
                 <View style={[styles.answerIcon, styles.answerIconFact]}>
                   <Ionicons name="checkmark" size={18} color="#3D8B88" />
                 </View>
                 <Text style={styles.answerText}>Fact</Text>
-              </Pressable>
+              </PressScale>
             </View>
           </View>
         )}

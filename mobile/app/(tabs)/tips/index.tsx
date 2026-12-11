@@ -2,7 +2,6 @@ import { useCallback, useState } from "react";
 import {
   FlatList,
   Image,
-  Pressable,
   StyleSheet,
   Text,
   View,
@@ -19,7 +18,8 @@ import {
   type Favourite,
 } from "@/lib/storage";
 import { tipBlurb, tipHighlight } from "@/lib/tipCopy";
-import { Empty, Loading } from "@/components/ui";
+import { Empty, SkeletonList } from "@/components/ui";
+import { PressScale } from "@/components/PressScale";
 import { Toast } from "@/components/Toast";
 import { coverBackground } from "@/constants/cover";
 import { fonts, spacing } from "@/constants/theme";
@@ -59,15 +59,26 @@ export default function TipsScreen() {
 
   useFocusEffect(
     useCallback(() => {
+      let alive = true;
       Promise.all([
         api<Tip[]>("/api/content/public/top-tips"),
         getFavourites(),
       ])
         .then(([tipsData, favs]) => {
+          if (!alive) return;
           setTips(tipsData);
           setFavourites(favs);
         })
-        .finally(() => setLoading(false));
+        .catch(() => {
+          if (!alive) return;
+          setTips([]);
+        })
+        .finally(() => {
+          if (alive) setLoading(false);
+        });
+      return () => {
+        alive = false;
+      };
     }, [])
   );
 
@@ -88,8 +99,6 @@ export default function TipsScreen() {
     await saveFavourites(next);
     setToast(exists ? "Removed from favourites" : "Saved to favourites");
   }
-
-  if (loading) return <Loading />;
 
   return (
     <View style={styles.screen}>
@@ -125,7 +134,17 @@ export default function TipsScreen() {
               ) : null}
             </View>
           }
-          ListEmptyComponent={<Empty text="No tips published yet." />}
+          ListEmptyComponent={
+            loading ? (
+              <SkeletonList count={3} />
+            ) : (
+              <Empty
+                title="No tips yet"
+                text="No tips published yet. Pull back soon for short everyday ideas."
+                icon="bulb-outline"
+              />
+            )
+          }
           renderItem={({ item, index }) => {
             const saved = favourites.some((f) => f.id === item.id);
             const blurb = tipBlurb(item);
@@ -136,13 +155,10 @@ export default function TipsScreen() {
                 )}
               >
                 <View style={styles.card}>
-                  <Pressable
-                    style={({ pressed }) => [
-                      styles.cardMain,
-                      pressed && { opacity: 0.94 },
-                    ]}
+                  <PressScale
+                    style={styles.cardMain}
+                    haptic
                     onPress={() => router.push(`/(tabs)/tips/${item.id}`)}
-                    accessibilityRole="button"
                     accessibilityLabel={`Open ${item.title}`}
                   >
                     <TitleWithHighlight tip={item} />
@@ -153,7 +169,7 @@ export default function TipsScreen() {
                       <Text style={styles.startText}>Start</Text>
                       <Ionicons name="play" size={12} color="#fff" />
                     </View>
-                  </Pressable>
+                  </PressScale>
                   <View style={styles.cardSide}>
                     <View style={styles.thumbWrap}>
                       <Image
@@ -162,11 +178,10 @@ export default function TipsScreen() {
                         resizeMode="cover"
                       />
                     </View>
-                    <Pressable
-                      hitSlop={10}
+                    <PressScale
+                      haptic
                       onPress={() => toggleFavourite(item)}
                       style={styles.starBtn}
-                      accessibilityRole="button"
                       accessibilityLabel={
                         saved ? "Remove from favourites" : "Save tip"
                       }
@@ -176,7 +191,7 @@ export default function TipsScreen() {
                         size={16}
                         color={saved ? "#F0A07A" : "#6B625B"}
                       />
-                    </Pressable>
+                    </PressScale>
                   </View>
                 </View>
               </Animated.View>

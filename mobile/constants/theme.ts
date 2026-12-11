@@ -58,4 +58,22 @@ export const radii = {
   card: 22,
 };
 
+/** Press feedback tokens — keep motion subtle inside Figma peach UI */
+export const press = {
+  opacity: 0.92,
+  scale: 0.98,
+};
+
+/** Warm peach surfaces used by loaders / empty states */
+export const peach = {
+  bg: "#F4EFEA",
+  gradient: ["#F8D7C8", "#F4EFEA", "#E8F3F6"] as const,
+  coral: "#F0A07A",
+  coralDeep: "#F2785C",
+  ink: "#3A2E2A",
+  muted: "#6B625B",
+  skeleton: "#F6E3D6",
+  download: "#FFF3EC",
+};
+
 export const appName = "Speech, Language & Communication";

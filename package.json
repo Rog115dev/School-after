@@ -8,6 +8,7 @@
     "mobile"
   ],
   "scripts": {
+    "dev": "npx --yes concurrently -n backend,admin -c blue,magenta \"npm run dev:backend\" \"npm run dev:admin\"",
     "dev:backend": "npm run dev --workspace=backend",
     "dev:admin": "npm run dev --workspace=admin",
     "dev:mobile": "npm run start --workspace=mobile",

@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import {
   FlatList,
   Image,
@@ -16,8 +16,9 @@ import { useFocusEffect, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { api } from "@/lib/api";
-import { Empty, Loading } from "@/components/ui";
+import { Empty, SkeletonList } from "@/components/ui";
 import { BrandMark } from "@/components/BrandMark";
+import { PressScale } from "@/components/PressScale";
 import { coverBackground } from "@/constants/cover";
 import { fonts, spacing } from "@/constants/theme";
 
@@ -47,6 +48,7 @@ export default function QuestionsScreen() {
   const [questions, setQuestions] = useState<Question[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const hasLoaded = useRef(false);
 
   const gap = 12;
   const horizontal = spacing.md;
@@ -60,14 +62,23 @@ export default function QuestionsScreen() {
 
   useFocusEffect(
     useCallback(() => {
-      setLoading(true);
+      let alive = true;
+      if (!hasLoaded.current) setLoading(true);
       load()
-        .catch(() => setQuestions([]))
-        .finally(() => setLoading(false));
+        .then(() => {
+          hasLoaded.current = true;
+        })
+        .catch(() => {
+          if (alive) setQuestions([]);
+        })
+        .finally(() => {
+          if (alive) setLoading(false);
+        });
+      return () => {
+        alive = false;
+      };
     }, [load])
   );
-
-  if (loading) return <Loading />;
 
   return (
     <View style={styles.screen}>
@@ -129,7 +140,15 @@ export default function QuestionsScreen() {
             />
           }
           ListEmptyComponent={
-            <Empty text="No published questions yet. Pull to refresh." />
+            loading ? (
+              <SkeletonList count={4} />
+            ) : (
+              <Empty
+                title="No questions yet"
+                text="No published questions yet. Pull to refresh."
+                icon="chatbubbles-outline"
+              />
+            )
           }
           renderItem={({ item, index }) => {
             const tint = TILE_TINTS[index % TILE_TINTS.length];
@@ -139,7 +158,8 @@ export default function QuestionsScreen() {
                 entering={FadeInDown.delay(Math.min(index, 8) * 40).duration(280)}
                 style={{ width: cardWidth }}
               >
-                <Pressable
+                <PressScale
+                  haptic
                   onPress={() =>
                     router.push({
                       pathname: "/question/[id]",
@@ -151,11 +171,7 @@ export default function QuestionsScreen() {
                       },
                     })
                   }
-                  style={({ pressed }) => [
-                    styles.tile,
-                    { height: cardHeight, opacity: pressed ? 0.94 : 1 },
-                  ]}
-                  accessibilityRole="button"
+                  style={[styles.tile, { height: cardHeight }]}
                   accessibilityLabel={item.title}
                 >
                   <ImageBackground
@@ -180,7 +196,7 @@ export default function QuestionsScreen() {
                       </View>
                     </LinearGradient>
                   </ImageBackground>
-                </Pressable>
+                </PressScale>
               </Animated.View>
             );
           }}

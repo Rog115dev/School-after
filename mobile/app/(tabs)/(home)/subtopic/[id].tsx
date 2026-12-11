@@ -21,6 +21,7 @@ import {
 import { Loading } from "@/components/ui";
 import { Toast } from "@/components/Toast";
 import { BrandMark } from "@/components/BrandMark";
+import { PressScale } from "@/components/PressScale";
 import { openResources } from "@/lib/openResources";
 import { coverBackground } from "@/constants/cover";
 import { fonts, spacing } from "@/constants/theme";
@@ -62,7 +63,8 @@ export default function SubtopicScreen() {
     }, [id])
   );
 
-  if (loading || !data) return <Loading />;
+  if (loading && !data) return <Loading />;
+  if (!data) return <Loading />;
 
   const subtopic = data;
   const saved = favourites.some((f) => f.id === subtopic.id);
@@ -111,10 +113,10 @@ export default function SubtopicScreen() {
           <View style={styles.brandWrap}>
             <BrandMark size={28} />
           </View>
-          <Pressable
+          <PressScale
+            haptic
             onPress={toggleFavourite}
             style={styles.iconBtn}
-            accessibilityRole="button"
             accessibilityLabel={
               saved ? "Remove from favourites" : "Save to favourites"
             }
@@ -124,7 +126,7 @@ export default function SubtopicScreen() {
               size={18}
               color={saved ? "#F0A07A" : "#3A2E2A"}
             />
-          </Pressable>
+          </PressScale>
         </View>
 
         <ScrollView
@@ -159,15 +161,14 @@ export default function SubtopicScreen() {
           </Animated.View>
 
           <View style={styles.grid}>
-            <Pressable
-              accessibilityRole="button"
+            <PressScale
+              haptic
               accessibilityLabel="Intro video"
               disabled={!explanation.length}
               onPress={() => router.push(`/intro/${subtopic.id}`)}
-              style={({ pressed }) => [
+              style={[
                 styles.gridPress,
-                !explanation.length && styles.disabled,
-                pressed && explanation.length ? { opacity: 0.94 } : null,
+                !explanation.length ? styles.disabled : null,
               ]}
             >
               <LinearGradient
@@ -182,10 +183,10 @@ export default function SubtopicScreen() {
                 <Text style={styles.gridTitle}>Intro video</Text>
                 <Text style={styles.gridMeta}>Watch together</Text>
               </LinearGradient>
-            </Pressable>
+            </PressScale>
 
-            <Pressable
-              accessibilityRole="button"
+            <PressScale
+              haptic
               accessibilityLabel="Myth vs Fact"
               disabled={!mythSet}
               onPress={() => {
@@ -193,11 +194,7 @@ export default function SubtopicScreen() {
                   router.push(`/myth/${mythSet.id}?subtopicId=${subtopic.id}`);
                 }
               }}
-              style={({ pressed }) => [
-                styles.gridPress,
-                !mythSet && styles.disabled,
-                pressed && mythSet ? { opacity: 0.94 } : null,
-              ]}
+              style={[styles.gridPress, !mythSet ? styles.disabled : null]}
             >
               <LinearGradient
                 colors={["#F4EAF4", "#EDE0EC", "#E5D4E0"]}
@@ -215,12 +212,12 @@ export default function SubtopicScreen() {
                 <Text style={styles.gridTitle}>Myth vs Fact</Text>
                 <Text style={styles.gridMeta}>Play together</Text>
               </LinearGradient>
-            </Pressable>
+            </PressScale>
           </View>
 
           {scenarios.length ? (
-            <Pressable
-              accessibilityRole="button"
+            <PressScale
+              haptic
               accessibilityLabel="Story clips"
               onPress={() =>
                 router.push({
@@ -228,10 +225,7 @@ export default function SubtopicScreen() {
                   params: { subtopicId: subtopic.id, kind: "scenario" },
                 })
               }
-              style={({ pressed }) => [
-                styles.homeCard,
-                pressed ? { opacity: 0.94 } : null,
-              ]}
+              style={styles.homeCard}
             >
               <View style={[styles.homeIcon, { backgroundColor: "#F3E8D8" }]}>
                 <Ionicons name="book-outline" size={20} color="#9A6B3F" />
@@ -247,20 +241,19 @@ export default function SubtopicScreen() {
               <View style={styles.homeChevron}>
                 <Ionicons name="chevron-forward" size={16} color="#9A6B3F" />
               </View>
-            </Pressable>
+            </PressScale>
           ) : null}
 
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Try this at home"
-              disabled={!challenge.length}
-              onPress={() => router.push(`/try-home/${subtopic.id}`)}
-              style={({ pressed }) => [
-                styles.homeCard,
-                !challenge.length && styles.disabled,
-                pressed && challenge.length ? { opacity: 0.94 } : null,
-              ]}
-            >
+          <PressScale
+            haptic
+            accessibilityLabel="Try this at home"
+            disabled={!challenge.length}
+            onPress={() => router.push(`/try-home/${subtopic.id}`)}
+            style={[
+              styles.homeCard,
+              !challenge.length ? styles.disabled : null,
+            ]}
+          >
             <View style={styles.homeIcon}>
               <Ionicons name="home-outline" size={20} color="#2F6B63" />
             </View>
@@ -273,47 +266,42 @@ export default function SubtopicScreen() {
             <View style={styles.homeChevron}>
               <Ionicons name="chevron-forward" size={16} color="#2F6B63" />
             </View>
-          </Pressable>
+          </PressScale>
 
           <View style={styles.actions}>
-            <Pressable
-              accessibilityRole="button"
+            <PressScale
+              haptic
               accessibilityLabel="Download"
               disabled={!subtopic.pdfs.length}
               onPress={() => openResources(subtopic.pdfs, "Download")}
-              style={({ pressed }) => [
+              style={[
                 styles.actionBtn,
                 styles.downloadBtn,
-                !subtopic.pdfs.length && styles.disabled,
-                pressed && subtopic.pdfs.length ? { opacity: 0.92 } : null,
+                !subtopic.pdfs.length ? styles.disabled : null,
               ]}
             >
               <Ionicons name="download-outline" size={18} color="#243044" />
               <Text style={styles.actionText}>Download</Text>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
+            </PressScale>
+            <PressScale
+              haptic
               accessibilityLabel="Link"
               disabled={!subtopic.links.length}
               onPress={() => openResources(subtopic.links, "Link")}
-              style={({ pressed }) => [
+              style={[
                 styles.actionBtn,
-                !subtopic.links.length && styles.disabled,
-                pressed && subtopic.links.length ? { opacity: 0.92 } : null,
+                !subtopic.links.length ? styles.disabled : null,
               ]}
             >
               <Ionicons name="link-outline" size={18} color="#243044" />
               <Text style={styles.actionText}>Link</Text>
-            </Pressable>
+            </PressScale>
           </View>
 
-          <Pressable
-            accessibilityRole="button"
+          <PressScale
+            haptic
             onPress={() => router.push("/(tabs)/tips")}
-            style={({ pressed }) => [
-              styles.tipsPrompt,
-              pressed && { opacity: 0.92 },
-            ]}
+            style={styles.tipsPrompt}
           >
             <View style={styles.tipsIcon}>
               <Ionicons name="bulb" size={16} color="#C44758" />
@@ -322,7 +310,7 @@ export default function SubtopicScreen() {
               Go to <Text style={styles.tipsEm}>Top tips</Text> to see when
               these strategies work best
             </Text>
-          </Pressable>
+          </PressScale>
         </ScrollView>
       </SafeAreaView>
 

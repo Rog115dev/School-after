@@ -18,6 +18,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { getNotes, saveNotes, type Note } from "@/lib/storage";
 import { BrandMark } from "@/components/BrandMark";
+import { PressScale } from "@/components/PressScale";
 import { Toast } from "@/components/Toast";
 import { coverBackground } from "@/constants/cover";
 import { fonts, spacing } from "@/constants/theme";
@@ -237,22 +238,18 @@ export default function NotesScreen() {
             </View>
 
             <View style={styles.pills}>
-              <Pressable
-                accessibilityRole="button"
+              <PressScale
+                haptic
                 accessibilityLabel="Write a note"
                 onPress={() => {
                   setDraft("");
                   setPanel("write");
                 }}
-                style={({ pressed }) => [
-                  styles.pill,
-                  styles.pillWrite,
-                  pressed && { opacity: 0.94 },
-                ]}
+                style={[styles.pill, styles.pillWrite]}
               >
                 <Ionicons name="create-outline" size={16} color="#3A2E2A" />
                 <Text style={styles.pillWriteText}>Write</Text>
-              </Pressable>
+              </PressScale>
               <View style={[styles.pill, styles.pillSaved]}>
                 <Ionicons name="folder-outline" size={16} color="#fff" />
                 <Text style={styles.pillSavedText}>Saved {notes.length}</Text>
@@ -278,17 +275,14 @@ export default function NotesScreen() {
                       280
                     )}
                   >
-                    <Pressable
-                      accessibilityRole="button"
+                    <PressScale
+                      haptic
                       accessibilityLabel={`Open note from ${formatWhen(item.updatedAt)}`}
                       onPress={() => {
                         setOpenId(item.id);
                         setPanel("read");
                       }}
-                      style={({ pressed }) => [
-                        styles.card,
-                        pressed && { opacity: 0.94 },
-                      ]}
+                      style={styles.card}
                     >
                       <View style={styles.cardIcon}>
                         <Ionicons
@@ -312,7 +306,7 @@ export default function NotesScreen() {
                           color="#6B625B"
                         />
                       </View>
-                    </Pressable>
+                    </PressScale>
                   </Animated.View>
                 ))}
               </View>

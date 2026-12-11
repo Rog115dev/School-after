@@ -16,9 +16,11 @@ import {
   saveFavourites,
   type Favourite,
 } from "@/lib/storage";
+import Animated, { FadeInDown } from "react-native-reanimated";
 import { Empty } from "@/components/ui";
 import { Toast } from "@/components/Toast";
 import { BrandMark } from "@/components/BrandMark";
+import { PressScale } from "@/components/PressScale";
 import { coverBackground } from "@/constants/cover";
 import { fonts, spacing } from "@/constants/theme";
 
@@ -97,10 +99,10 @@ export default function QuestionScreen() {
           <View style={styles.brandWrap}>
             <BrandMark size={28} />
           </View>
-          <Pressable
+          <PressScale
+            haptic
             onPress={toggleFavourite}
             style={styles.iconBtn}
-            accessibilityRole="button"
             accessibilityLabel={
               saved ? "Remove from favourites" : "Save to favourites"
             }
@@ -110,7 +112,7 @@ export default function QuestionScreen() {
               size={18}
               color={saved ? "#F0A07A" : "#3A2E2A"}
             />
-          </Pressable>
+          </PressScale>
         </View>
 
         <ScrollView
@@ -149,37 +151,48 @@ export default function QuestionScreen() {
           </LinearGradient>
 
           {!subtopics.length ? (
-            <Empty text="No topics published for this question yet." />
+            <Empty
+              title="No topics yet"
+              text="No topics published for this question yet."
+              icon="layers-outline"
+            />
           ) : (
             <View style={styles.list}>
               {subtopics.map((item, index) => {
                 const bg = ROW_COLORS[index % ROW_COLORS.length];
                 return (
-                  <Pressable
+                  <Animated.View
                     key={item.id}
-                    accessibilityRole="button"
-                    accessibilityLabel={item.title}
-                    onPress={() => router.push(`/subtopic/${item.id}`)}
-                    style={({ pressed }) => [
-                      styles.row,
-                      { backgroundColor: bg, opacity: pressed ? 0.92 : 1 },
-                    ]}
+                    entering={FadeInDown.delay(Math.min(index, 8) * 40).duration(
+                      280
+                    )}
                   >
-                    <Image source={coverBackground} style={styles.rowThumb} />
-                    <View style={styles.rowCopy}>
-                      <Text style={styles.rowTitle} numberOfLines={2}>
-                        {item.title}
-                      </Text>
-                      <Text style={styles.rowMeta}>
-                        {looksLikeAges
-                          ? "Explore this stage"
-                          : "Explore this topic"}
-                      </Text>
-                    </View>
-                    <View style={styles.rowArrow}>
-                      <Ionicons name="chevron-forward" size={16} color="#fff" />
-                    </View>
-                  </Pressable>
+                    <PressScale
+                      haptic
+                      accessibilityLabel={item.title}
+                      onPress={() => router.push(`/subtopic/${item.id}`)}
+                      style={[styles.row, { backgroundColor: bg }]}
+                    >
+                      <Image source={coverBackground} style={styles.rowThumb} />
+                      <View style={styles.rowCopy}>
+                        <Text style={styles.rowTitle} numberOfLines={2}>
+                          {item.title}
+                        </Text>
+                        <Text style={styles.rowMeta}>
+                          {looksLikeAges
+                            ? "Explore this stage"
+                            : "Explore this topic"}
+                        </Text>
+                      </View>
+                      <View style={styles.rowArrow}>
+                        <Ionicons
+                          name="chevron-forward"
+                          size={16}
+                          color="#fff"
+                        />
+                      </View>
+                    </PressScale>
+                  </Animated.View>
                 );
               })}
             </View>

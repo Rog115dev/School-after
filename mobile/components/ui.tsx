@@ -8,7 +8,11 @@ import {
   type TextInputProps,
   type ViewStyle,
 } from "react-native";
-import { colors, radii, spacing } from "@/constants/theme";
+import { LinearGradient } from "expo-linear-gradient";
+import { Ionicons } from "@expo/vector-icons";
+import { coverBackground } from "@/constants/cover";
+import { Image } from "react-native";
+import { colors, fonts, peach, radii, spacing } from "@/constants/theme";
 
 export function Screen({
   children,
@@ -107,19 +111,76 @@ export function Field(props: TextInputProps & { label: string }) {
   );
 }
 
+/** Full-screen peach loader — matches Figma tone, not cold blue sky. */
 export function Loading() {
   return (
     <View style={styles.loading}>
+      <LinearGradient
+        colors={[...peach.gradient]}
+        locations={[0, 0.45, 1]}
+        style={StyleSheet.absoluteFill}
+      />
       <View style={styles.loadingCard}>
-        <ActivityIndicator color={colors.brand} size="large" />
+        <ActivityIndicator color={peach.coral} size="large" />
         <Text style={styles.loadingText}>Loading…</Text>
       </View>
     </View>
   );
 }
 
-export function Empty({ text }: { text: string }) {
-  return <Text style={styles.empty}>{text}</Text>;
+/** Soft peach placeholder blocks for first-load middles. */
+export function SkeletonBlock({
+  height = 72,
+  radius = 18,
+  style,
+}: {
+  height?: number;
+  radius?: number;
+  style?: ViewStyle;
+}) {
+  return (
+    <View
+      style={[
+        styles.skeleton,
+        { height, borderRadius: radius },
+        style,
+      ]}
+    />
+  );
+}
+
+export function SkeletonList({ count = 3 }: { count?: number }) {
+  return (
+    <View style={styles.skeletonList}>
+      {Array.from({ length: count }).map((_, i) => (
+        <SkeletonBlock key={i} height={88} />
+      ))}
+    </View>
+  );
+}
+
+/** Warm empty card used across tips / questions / notes. */
+export function Empty({
+  text,
+  title = "Nothing here yet",
+  icon = "heart-outline",
+}: {
+  text: string;
+  title?: string;
+  icon?: keyof typeof Ionicons.glyphMap;
+}) {
+  return (
+    <View style={styles.emptyCard}>
+      <View style={styles.emptyAvatarRing}>
+        <Image source={coverBackground} style={styles.emptyAvatar} />
+        <View style={styles.emptyIconChip}>
+          <Ionicons name={icon} size={14} color={peach.coralDeep} />
+        </View>
+      </View>
+      <Text style={styles.emptyTitle}>{title}</Text>
+      <Text style={styles.emptyBody}>{text}</Text>
+    </View>
+  );
 }
 
 export function ListRow({
@@ -147,19 +208,19 @@ export function ListRow({
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: colors.sky,
+    backgroundColor: peach.bg,
     padding: spacing.lg,
   },
   title: {
     fontSize: 28,
     fontWeight: "800",
-    color: colors.ink,
+    color: peach.ink,
     letterSpacing: -0.4,
     marginBottom: 6,
   },
   subtitle: {
     fontSize: 17,
-    color: colors.muted,
+    color: peach.muted,
     lineHeight: 22,
     marginBottom: spacing.lg,
   },
@@ -169,17 +230,17 @@ const styles = StyleSheet.create({
     padding: spacing.md,
     marginBottom: spacing.sm,
     borderWidth: 1,
-    borderColor: colors.line,
+    borderColor: "rgba(58,46,42,0.08)",
   },
   button: {
-    backgroundColor: colors.banner,
+    backgroundColor: peach.coralDeep,
     borderRadius: radii.pill,
     paddingVertical: 14,
     paddingHorizontal: 18,
     alignItems: "center",
   },
   buttonSecondary: {
-    backgroundColor: colors.cloud,
+    backgroundColor: "#F6E3D6",
   },
   buttonDanger: {
     backgroundColor: "#FDE8E6",
@@ -194,25 +255,25 @@ const styles = StyleSheet.create({
   },
   label: {
     fontWeight: "700",
-    color: colors.ink,
+    color: peach.ink,
     marginBottom: 6,
     fontSize: 16,
   },
   input: {
     backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: colors.line,
+    borderColor: "rgba(58,46,42,0.08)",
     borderRadius: 14,
     paddingHorizontal: 14,
     paddingVertical: 12,
     fontSize: 18,
-    color: colors.ink,
+    color: peach.ink,
   },
   loading: {
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: colors.sky,
+    backgroundColor: peach.bg,
     padding: spacing.lg,
   },
   loadingCard: {
@@ -222,17 +283,77 @@ const styles = StyleSheet.create({
     paddingHorizontal: 36,
     alignItems: "center",
     gap: 12,
+    borderWidth: 1,
+    borderColor: "rgba(58,46,42,0.08)",
   },
   loadingText: {
-    color: colors.muted,
-    fontWeight: "700",
+    color: peach.muted,
+    fontFamily: fonts.bold,
+    fontSize: 15,
   },
-  empty: {
-    color: colors.muted,
+  skeleton: {
+    backgroundColor: peach.skeleton,
+    width: "100%",
+  },
+  skeletonList: {
+    gap: 12,
+    paddingTop: 8,
+  },
+  emptyCard: {
+    alignItems: "center",
+    backgroundColor: "#fff",
+    borderRadius: 22,
+    paddingVertical: 28,
+    paddingHorizontal: 22,
+    borderWidth: 1,
+    borderColor: "rgba(58,46,42,0.08)",
+    marginTop: spacing.md,
+  },
+  emptyAvatarRing: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    borderWidth: 3,
+    borderColor: "#fff",
+    marginBottom: 14,
+    shadowColor: peach.ink,
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 3,
+  },
+  emptyAvatar: {
+    width: "100%",
+    height: "100%",
+    borderRadius: 36,
+  },
+  emptyIconChip: {
+    position: "absolute",
+    right: -2,
+    bottom: -2,
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    backgroundColor: peach.download,
+    borderWidth: 2,
+    borderColor: "#fff",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  emptyTitle: {
+    color: peach.ink,
+    fontFamily: fonts.extrabold,
+    fontSize: 20,
+    letterSpacing: -0.3,
+    marginBottom: 6,
     textAlign: "center",
-    marginTop: spacing.xl,
-    fontWeight: "600",
-    lineHeight: 22,
+  },
+  emptyBody: {
+    color: peach.muted,
+    fontFamily: fonts.semibold,
+    fontSize: 15,
+    lineHeight: 21,
+    textAlign: "center",
   },
   listRow: {
     flexDirection: "row",
@@ -240,13 +361,13 @@ const styles = StyleSheet.create({
     gap: 12,
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: colors.line,
+    borderBottomColor: "rgba(58,46,42,0.08)",
   },
   listIcon: {
     width: 36,
     height: 36,
     borderRadius: 8,
-    backgroundColor: colors.brand,
+    backgroundColor: peach.coral,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -257,7 +378,7 @@ const styles = StyleSheet.create({
   },
   listLabel: {
     flex: 1,
-    color: colors.ink,
+    color: peach.ink,
     fontWeight: "700",
     fontSize: 17,
   },

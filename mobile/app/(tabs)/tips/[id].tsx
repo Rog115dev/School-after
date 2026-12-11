@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import {
   Image,
   ImageBackground,
@@ -25,6 +25,7 @@ import { Loading } from "@/components/ui";
 import { VimeoPlayer } from "@/components/VimeoPlayer";
 import { Toast } from "@/components/Toast";
 import { BrandMark } from "@/components/BrandMark";
+import { PressScale } from "@/components/PressScale";
 import { coverBackground } from "@/constants/cover";
 import { fonts, spacing } from "@/constants/theme";
 
@@ -46,6 +47,7 @@ export default function TipDetailScreen() {
   const [loading, setLoading] = useState(true);
   const [playing, setPlaying] = useState(false);
   const [toast, setToast] = useState("");
+  const loadedId = useRef<string | null>(null);
 
   const heroWidth = width - spacing.md * 2;
   const heroHeight = Math.round(heroWidth * 0.62);
@@ -53,21 +55,29 @@ export default function TipDetailScreen() {
   useFocusEffect(
     useCallback(() => {
       if (!id) return;
-      setLoading(true);
+      if (loadedId.current !== id) setLoading(true);
       setPlaying(false);
+      let alive = true;
       Promise.all([
         api<Tip[]>("/api/content/public/top-tips"),
         getFavourites(),
       ])
         .then(([tips, favs]) => {
+          if (!alive) return;
           setTip(tips.find((t) => t.id === id) || null);
           setFavourites(favs);
+          loadedId.current = id;
         })
-        .finally(() => setLoading(false));
+        .finally(() => {
+          if (alive) setLoading(false);
+        });
+      return () => {
+        alive = false;
+      };
     }, [id])
   );
 
-  if (loading) return <Loading />;
+  if (loading && !tip) return <Loading />;
 
   if (!tip) {
     return (
@@ -159,10 +169,10 @@ export default function TipDetailScreen() {
           <View style={styles.brandWrap}>
             <BrandMark size={28} />
           </View>
-          <Pressable
+          <PressScale
+            haptic
             onPress={toggleFavourite}
             style={styles.iconBtn}
-            accessibilityRole="button"
             accessibilityLabel={saved ? "Remove favourite" : "Save favourite"}
           >
             <Ionicons
@@ -170,7 +180,7 @@ export default function TipDetailScreen() {
               size={18}
               color={saved ? "#F0A07A" : "#3A2E2A"}
             />
-          </Pressable>
+          </PressScale>
         </View>
 
         <ScrollView
@@ -191,15 +201,11 @@ export default function TipDetailScreen() {
               <VimeoPlayer url={tip.vimeoUrl} title={tip.title} active />
             </View>
           ) : (
-            <Pressable
+            <PressScale
+              haptic
               onPress={startPlayback}
-              accessibilityRole="button"
               accessibilityLabel={`Play ${tip.title}`}
-              style={({ pressed }) => [
-                styles.heroCard,
-                { height: heroHeight },
-                pressed && { opacity: 0.96 },
-              ]}
+              style={[styles.heroCard, { height: heroHeight }]}
             >
               <ImageBackground
                 source={coverBackground}
@@ -216,7 +222,7 @@ export default function TipDetailScreen() {
                   </View>
                 </LinearGradient>
               </ImageBackground>
-            </Pressable>
+            </PressScale>
           )}
 
           <View style={styles.infoCard}>
@@ -224,12 +230,10 @@ export default function TipDetailScreen() {
             <Text style={styles.body}>{blurb}</Text>
           </View>
 
-          <Pressable
+          <PressScale
+            haptic
             onPress={() => router.push("/(tabs)/notes")}
-            style={({ pressed }) => [
-              styles.notesPrompt,
-              pressed && { opacity: 0.92 },
-            ]}
+            style={styles.notesPrompt}
           >
             <View style={styles.notesIcon}>
               <Ionicons name="create-outline" size={16} color="#C44758" />
@@ -238,7 +242,7 @@ export default function TipDetailScreen() {
               Tried it? Capture what worked in{" "}
               <Text style={styles.notesEm}>Notes</Text>.
             </Text>
-          </Pressable>
+          </PressScale>
         </ScrollView>
       </SafeAreaView>
       <Toast message={toast} visible={!!toast} onHide={() => setToast("")} />
